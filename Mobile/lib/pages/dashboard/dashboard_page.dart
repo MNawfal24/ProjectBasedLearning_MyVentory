@@ -26,13 +26,82 @@ class _DashboardPageState extends State<DashboardPage> {
     return 'Rp ${value.toStringAsFixed(0)}';
   }
 
+  double _thirtyDaysSales() {
+    if (_summary == null) return 0.0;
+    // Mengambil total 30 hari / keseluruhan dari summary web
+    final possibleKeys = [
+      'revenue',
+      'total_sales',
+      'net_revenue',
+      'net_sales',
+      'penjualan_bersih',
+      'total_penjualan',
+      'sales'
+    ];
+    
+    dynamic revenue;
+    for (final key in possibleKeys) {
+      if (_summary!.containsKey(key) && _summary![key] != null) {
+        revenue = _summary![key];
+        break;
+      }
+    }
+    
+    if (revenue == null && _summary!.containsKey('kpis')) {
+      final kpis = _summary!['kpis'];
+      if (kpis is Map) {
+        for (final key in possibleKeys) {
+          if (kpis.containsKey(key) && kpis[key] != null) {
+            revenue = kpis[key];
+            break;
+          }
+        }
+      }
+    }
+
+    if (revenue == null) return 0.0;
+    if (revenue is Map) {
+      final val = revenue['value'] ?? revenue['total'] ?? revenue['amount'];
+      if (val != null) return (val is num) ? val.toDouble() : (double.tryParse(val.toString()) ?? 0.0);
+    }
+    if (revenue is num) return revenue.toDouble();
+    return double.tryParse(revenue.toString()) ?? 0.0;
+  }
+
   double _todaySales() {
     if (_summary == null) return 0.0;
-    final kpis = _summary!['kpis'];
-    if (kpis == null) return 0.0;
-    final revenue = kpis['revenue'];
-    if (revenue == null) return 0.0;
-    return (revenue is Map) ? (revenue['value'] ?? 0.0) : 0.0;
+    
+    // 1. Cek key khusus hari ini jika dikirim API
+    final possibleKeys = [
+      'today_sales',
+      'today_revenue',
+      'daily_sales',
+      'penjualan_hari_ini',
+      'hari_ini'
+    ];
+    
+    for (final key in possibleKeys) {
+      if (_summary!.containsKey(key) && _summary![key] != null) {
+        final val = _summary![key];
+        if (val is Map) {
+          final amt = val['value'] ?? val['total'] ?? val['amount'];
+          return (amt is num) ? amt.toDouble() : (double.tryParse(amt.toString()) ?? 0.0);
+        }
+        return (val is num) ? val.toDouble() : (double.tryParse(val.toString()) ?? 0.0);
+      }
+    }
+
+    // 2. Cek last_sale yang dikirim oleh backend Laravel
+    if (_summary!.containsKey('last_sale')) {
+      final lastSale = _summary!['last_sale'];
+      if (lastSale is Map && lastSale['revenue'] != null) {
+        final val = lastSale['revenue'];
+        return (val is num) ? val.toDouble() : (double.tryParse(val.toString()) ?? 0.0);
+      }
+    }
+    
+    // Tanpa fallback ke _thirtyDaysSales() agar kartu 30 hari dan Today terpisah
+    return 0.0;
   }
 
   @override
@@ -50,6 +119,9 @@ class _DashboardPageState extends State<DashboardPage> {
       _loadingSummary = true;
     });
     try {
+      // Panggil load tanpa parameter karena method store.load() hanya menerima page
+      await widget.store.load(page: 1);
+      
       final summary = await widget.store.fetchDashboardSummary(days: 30);
       if (mounted) setState(() => _summary = summary);
     } catch (_) {
@@ -59,93 +131,125 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  List<Widget> _buildLowStockWidgets() {
-    if (widget.store.lowStockProducts.isEmpty) {
-      return [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+  String _getSummaryCount(String section, String key, dynamic fallback) {
+    if (_summary != null && _summary![section] != null) {
+      final val = _summary![section][key];
+      if (val != null) {
+        return (val is num) ? val.round().toString() : val.toString();
+      }
+    }
+    return fallback.toString();
+  }
+
+  Widget _noLowStockWidget() {
+    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        'All products have sufficient stock.',
+        style: TextStyle(
+          color: AppTheme.textSecondary,
+          fontFamily: textFamily,
+        ),
+      ),
+    );
+  }
+
+  Widget _lowStockItemWidget({required String name, required String details}) {
+    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
-          child: Text(
-            'All products have sufficient stock.',
-            style: TextStyle(
-              color: AppTheme.textSecondary,
-              fontFamily:
-                  Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins',
+        ],
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: AppTheme.primary.withValues(alpha: 0.08),
+            child: const Icon(
+              Icons.warning_amber_rounded,
+              color: AppTheme.warning,
+              size: 21,
             ),
           ),
-        ),
-      ];
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textPrimary,
+                    fontFamily: textFamily,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  details,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.textSecondary,
+                    fontFamily: textFamily,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(
+            Icons.chevron_right,
+            color: AppTheme.textSecondary,
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildLowStockWidgets() {
+    // Prioritaskan data low_stock langsung dari API summary (sinkron dengan web)
+    if (_summary != null && _summary!['low_stock'] != null) {
+      final List lowStockList = _summary!['low_stock'] is List ? _summary!['low_stock'] : [];
+      if (lowStockList.isEmpty) {
+        return [_noLowStockWidget()];
+      }
+      return lowStockList.take(3).map((item) {
+        final Map<String, dynamic> data = Map<String, dynamic>.from(item as Map);
+        return _lowStockItemWidget(
+          name: data['product'] ?? 'Unknown',
+          details: 'Stock ${data['quantity']} ${data['unit']} • Min ${data['min_quantity']}',
+        );
+      }).toList();
+    }
+
+    // Fallback ke store produk lokal
+    if (widget.store.lowStockProducts.isEmpty) {
+      return [_noLowStockWidget()];
     }
     return widget.store.lowStockProducts.take(3).map((product) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: AppTheme.primary.withValues(alpha: 0.08),
-              child: const Icon(
-                Icons.warning_amber_rounded,
-                color: AppTheme.warning,
-                size: 21,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
-                      fontFamily:
-                          Theme.of(context).textTheme.bodyMedium?.fontFamily ??
-                          'Poppins',
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Stock ${product.stock} ${product.unit} • Min ${product.minStock}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textSecondary,
-                      fontFamily:
-                          Theme.of(context).textTheme.bodyMedium?.fontFamily ??
-                          'Poppins',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(
-              Icons.chevron_right,
-              color: AppTheme.textSecondary,
-            ),
-          ],
-        ),
+      return _lowStockItemWidget(
+        name: product.name,
+        details: 'Stock ${product.stock} ${product.unit} • Min ${product.minStock}',
       );
     }).toList();
   }
@@ -255,7 +359,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Today sales',
+                                  'Total Penjualan',
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.8),
                                     fontSize: 12,
@@ -264,7 +368,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  currency(_todaySales()),
+                                  currency(_thirtyDaysSales()),
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 24,
@@ -285,7 +389,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              _summary == null ? '--' : '+0.0%',
+                              _summary == null ? '--' : '30 Hari',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
@@ -307,21 +411,21 @@ class _DashboardPageState extends State<DashboardPage> {
                       children: [
                         StatCard(
                           title: 'Products',
-                          value: '${widget.store.totalProducts}',
+                          value: _getSummaryCount('inventory', 'products', widget.store.totalProducts),
                           subtitle: 'Total products',
                           icon: Icons.inventory_2_outlined,
                           color: AppTheme.primary,
                         ),
                         StatCard(
                           title: 'Low Stock',
-                          value: '${widget.store.totalLowStock}',
+                          value: _getSummaryCount('inventory', 'low_stock_count', widget.store.totalLowStock),
                           subtitle: 'Need attention',
                           icon: Icons.warning_amber_rounded,
                           color: AppTheme.warning,
                         ),
                         StatCard(
                           title: 'Stock',
-                          value: '${widget.store.totalStock}',
+                          value: _getSummaryCount('inventory', 'units_on_hand', widget.store.totalStock),
                           subtitle: 'Total quantity',
                           icon: Icons.layers_outlined,
                           color: AppTheme.secondary,

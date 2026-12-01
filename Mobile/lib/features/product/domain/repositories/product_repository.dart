@@ -9,7 +9,7 @@ abstract class ProductRepository {
   int getTotalLowStock();
   int getTotalStock();
 
-  Future<void> loadProducts({String? outletId});
+  Future<void> loadProducts({String? outletId, int page = 1, int perPage = 20});
   Future<Product> getProductById(String id, {String? outletId});
   Future<Product> addProduct(Product product);
   Future<Product> updateProduct(Product product);

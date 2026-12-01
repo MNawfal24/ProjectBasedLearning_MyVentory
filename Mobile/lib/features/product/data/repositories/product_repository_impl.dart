@@ -28,10 +28,11 @@ class ProductRepositoryImpl implements ProductRepository {
       _products.fold(0, (sum, product) => sum + product.stock);
 
   @override
-  Future<void> loadProducts({String? outletId}) async {
+  Future<void> loadProducts({String? outletId, int page = 1, int perPage = 20}) async {
+    final res = await _remote.getProductsPaged(page: page, perPage: perPage, outletId: outletId);
     _products
       ..clear()
-      ..addAll(await _remote.getProducts(outletId: outletId));
+      ..addAll(res['data'] as List<Product>);
   }
 
   @override

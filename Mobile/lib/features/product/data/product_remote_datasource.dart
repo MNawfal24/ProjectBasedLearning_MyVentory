@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-
 import 'package:myventory/features/product/domain/entities/product.dart';
 
 /// Akses data mentah ke endpoint produk, stok, dan ringkasan Laravel API.
@@ -20,6 +19,30 @@ class ProductRemoteDataSource {
     return list
         .map((e) => _productFromJson(e as Map<String, dynamic>))
         .toList();
+  }
+
+  /// Daftar produk beserta saldo stok di outlet tertentu dengan paginasi.
+  Future<Map<String, dynamic>> getProductsPaged({int page = 1, int perPage = 20, String? outletId}) async {
+    final query = <String, dynamic>{
+      'page': page,
+      'per_page': perPage,
+    };
+    if (outletId != null && outletId.isNotEmpty) {
+      query['outlet_id'] = outletId;
+    }
+    final response = await dio.get('/products', queryParameters: query);
+    final data = response.data as Map<String, dynamic>;
+    
+    final list = (data['data'] as List? ?? <dynamic>[]);
+    final meta = data['meta'] ?? data;
+    final int currentPage = meta['current_page'] ?? data['current_page'] ?? page;
+    final int lastPage = meta['last_page'] ?? data['last_page'] ?? 1;
+    
+    return {
+      'data': list.map((e) => _productFromJson(e as Map<String, dynamic>)).toList(),
+      'current_page': currentPage,
+      'last_page': lastPage,
+    };
   }
 
   /// Detail satu produk.

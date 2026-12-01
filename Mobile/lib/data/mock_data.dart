@@ -26,18 +26,32 @@ class InventoryStore extends ChangeNotifier {
   String? _message;
   String? get message => _message;
 
-  /// Muat produk dan saldo stok terbaru dari API.
-  Future<void> load({String? outletId}) async {
+  // Pagination state
+  int _currentPage = 1;
+  int _lastPage = 1;
+  int get currentPage => _currentPage;
+  int get lastPage => _lastPage;
+
+  /// Muat produk dan saldo stok terbaru dari API dengan paginasi.
+  Future<void> load({int page = 1, String? outletId}) async {
     _loading = true;
     _error = null;
     _message = null;
     notifyListeners();
 
     try {
-      await sl.getProducts(outletId: outletId);
+      // Mengambil data paginasi dari API
+      final response = await sl.productRemoteDataSource.getProductsPaged(
+        page: page,
+        outletId: outletId,
+      );
+      
       _products
         ..clear()
-        ..addAll(sl.productRepository.products);
+        ..addAll(response['data']);
+        
+      _currentPage = response['current_page'];
+      _lastPage = response['last_page'];
     } catch (e) {
       _error = ApiClient.errorFrom(e).message;
     } finally {

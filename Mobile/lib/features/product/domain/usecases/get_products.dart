@@ -6,8 +6,8 @@ class GetProducts {
 
   GetProducts(this.repository);
 
-  Future<List<Product>> call({String? outletId}) async {
-    await repository.loadProducts(outletId: outletId);
+  Future<List<Product>> call({String? outletId, int page = 1, int perPage = 20}) async {
+    await repository.loadProducts(outletId: outletId, page: page, perPage: perPage);
     return repository.products;
   }
 }

@@ -38,12 +38,12 @@ class ProductBloc extends ChangeNotifier {
   String? _error;
   String? get error => _error;
 
-  Future<void> loadProducts({String? outletId}) async {
+  Future<void> loadProducts({String? outletId, int page = 1}) async {
     _loading = true;
     _error = null;
     notifyListeners();
     try {
-      _products = await getProducts(outletId: outletId);
+      _products = await getProducts(outletId: outletId, page: page);
     } catch (e) {
       _error = e.toString();
     } finally {

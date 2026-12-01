@@ -27,13 +27,13 @@ class _ProductsPageState extends State<ProductsPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _load();
+        _load(page: 1);
       }
     });
   }
 
-  Future<void> _load() async {
-    await widget.store.load();
+  Future<void> _load({int page = 1}) async {
+    await widget.store.load(page: page);
     if (mounted) setState(() {});
   }
 
@@ -167,28 +167,35 @@ class _ProductsPageState extends State<ProductsPage> {
                                 ),
                               ),
                             )
-                          : ListView.separated(
-                              padding: const EdgeInsets.only(bottom: 20),
-                              itemCount: filteredProducts.length,
-                              separatorBuilder: (a, b) => const SizedBox(height: 10),
-                              itemBuilder: (context, index) {
-                                final product = filteredProducts[index];
+                          : Column(
+                              children: [
+                                Expanded(
+                                  child: ListView.separated(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    itemCount: filteredProducts.length,
+                                    separatorBuilder: (a, b) => const SizedBox(height: 10),
+                                    itemBuilder: (context, index) {
+                                      final product = filteredProducts[index];
 
-                                return ProductCard(
-                                  product: product,
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                      builder: (__) => ProductDetailPage(
+                                      return ProductCard(
                                         product: product,
-                                        store: widget.store,
-                                      ),
-                                      ),
-                                    );
-                                  },
-                                );
-                              },
+                                        onTap: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (__) => ProductDetailPage(
+                                                product: product,
+                                                store: widget.store,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      );
+                                    },
+                                  ),
+                                ),
+                                _buildPaginationNavigator(textFamily),
+                              ],
                             ),
                     ),
                   ],
@@ -198,6 +205,86 @@ class _ProductsPageState extends State<ProductsPage> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPaginationNavigator(String textFamily) {
+    final int currentPage = widget.store.currentPage;
+    final int lastPage = widget.store.lastPage;
+
+    if (lastPage <= 1) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Prev Button
+          TextButton(
+            onPressed: currentPage > 1
+                ? () => _load(page: currentPage - 1)
+                : null,
+            child: Text(
+              '← Prev',
+              style: TextStyle(
+                color: currentPage > 1 ? AppTheme.primary : AppTheme.textSecondary,
+                fontFamily: textFamily,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Page Numbers
+          ...List.generate(lastPage, (index) {
+            final pageNum = index + 1;
+            // Tampilkan halaman pertama, terakhir, dan sekitar halaman aktif agar tidak terlalu panjang
+            if (pageNum == 1 || pageNum == lastPage || (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)) {
+              final isSelected = pageNum == currentPage;
+              return GestureDetector(
+                onTap: () => _load(page: pageNum),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppTheme.primary : Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isSelected ? AppTheme.primary : Colors.grey.shade300,
+                    ),
+                  ),
+                  child: Text(
+                    '$pageNum',
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : AppTheme.textPrimary,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: textFamily,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              );
+            } else if (pageNum == currentPage - 2 || pageNum == currentPage + 2) {
+              return const Text('...', style: TextStyle(color: AppTheme.textSecondary));
+            }
+            return const SizedBox.shrink();
+          }),
+          const SizedBox(width: 8),
+          // Next Button
+          TextButton(
+            onPressed: currentPage < lastPage
+                ? () => _load(page: currentPage + 1)
+                : null,
+            child: Text(
+              'Next →',
+              style: TextStyle(
+                color: currentPage < lastPage ? AppTheme.primary : AppTheme.textSecondary,
+                fontFamily: textFamily,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -70,6 +70,10 @@ class DashboardStats
                 'units_on_hand' => (float) Stock::query()
                     ->when($outletId, fn (Builder $query) => $query->where('outlet_id', $outletId))
                     ->sum('quantity'),
+                'low_stock_count' => Stock::query()
+                    ->when($outletId, fn (Builder $query) => $query->where('outlet_id', $outletId))
+                    ->whereColumn('quantity', '<=', 'min_quantity')
+                    ->count(),
                 // Balances follow the last imported stock movement, not today.
                 'as_of' => $this->stockAsOf($outletId),
             ],
