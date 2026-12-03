@@ -19,15 +19,15 @@ Data contoh di repo ini berasal dari ekspor kasir 53.820 struk untuk tiga outlet
 | Dashboard web | Admin / pemilik | Melihat seluruh angka, mencatat penjualan, mengatur stok dan batas minimum, mengelola produk dan akun |
 | Aplikasi mobile | Staf | Masuk, melihat stok, produk, ringkasan penjualan, dan prediksi permintaan |
 
-Keduanya tidak saling memanggil. Keduanya bicara ke satu backend yang
+Keduanya tidak saling memanggil. Keduanya bicara ke satu backend Laravel yang
 memakai satu database PostgreSQL, sehingga angka di ponsel dan di browser selalu
 berasal dari baris yang sama.
 
 ```
 Flutter (staf, baca saja)  ──Bearer token──┐
-                                           ├──> backend /api/v1 ──> PostgreSQL
+                                           ├──> Laravel /api/v1 ──> PostgreSQL
 Dashboard web (admin)      ──session───────┘              │
-                                                          └──> Flask ML
+                                                          └──> FastAPI ML
                                                                (internal)
 ```
 
@@ -35,11 +35,11 @@ Dashboard web (admin)      ──session───────┘              �
 
 | Folder | Isi | Baca |
 |---|---|---|
-| `WebFlask/` | Dashboard web dan API untuk aplikasi mobile. Mengatur data, akses, dan sesi. | [README](../README.md) |
-| `API/` | Layanan Flask untuk lima model ML. Tanpa database, tanpa autentikasi, hanya dipanggil backend. | [api.md](api.md) |
+| `Web/` | Backend Laravel + dashboard Vue. Sumber kebenaran data dan aturan akses. | [web.md](web.md) |
+| `API/` | Layanan FastAPI untuk lima model ML. Tanpa database, tanpa autentikasi, hanya dipanggil Laravel. | [api.md](api.md) |
 | `ML/` | Data transaksi, notebook, dan skrip pembentukan dataset. | [ml.md](ml.md) |
 | `Mobile/` | Aplikasi Flutter untuk staf. Tampilan saja. | [mobile.md](mobile.md) |
-| `Docker/` | Dockerfile, entrypoint, dan skrip verifikasi klik-tembus. | [docker.md](docker.md) |
+| `Docker/` | Dockerfile, entrypoint, konfigurasi Apache, dan skrip verifikasi klik-tembus. | [docker.md](docker.md) |
 
 ## Menjalankan
 
@@ -50,8 +50,8 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Buka `http://localhost:8080`. Saat pertama kali jalan, PostgreSQL dibuat, skema database
-dibuat, lalu `ML/data/Transactions.csv` diimpor (sekitar 11 detik). Impor
+Buka `http://localhost:8080`. Saat pertama kali jalan, PostgreSQL dibuat, migrasi
+dijalankan, lalu `ML/data/Transactions.csv` diimpor (sekitar 11 detik). Impor
 dilewati pada boot berikutnya.
 
 Masuk sebagai admin dengan `admin@myventory.com` / `admin123`, lalu buat akun staf
@@ -88,7 +88,7 @@ hanya membawa izin baca sehingga permintaan tulis dijawab `403`.
 docker compose down                # hentikan
 docker compose down -v             # hentikan dan hapus data
 
-docker compose --profile test run --rm test              # tes aplikasi
+docker compose --profile test run --rm test              # tes PHP
 docker compose --profile api up -d                       # layanan ML
 ```
 
@@ -96,6 +96,8 @@ docker compose --profile api up -d                       # layanan ML
 
 - `ML/artifacts/` tidak ada di repo. Tanpa artefak, lima model ML berstatus
   `unavailable` dan endpoint prediksi menjawab `503`. Fitur lain tetap berjalan.
+- `Web/resources/js/Pages/Auth/Register.vue` dan `Pages/Landing/Index.vue` masih
+  tersimpan tetapi tidak lagi punya route.
 - `ML/README.md` masih kosong.
 
 Detail tiap bagian ada di dokumen folder masing-masing.

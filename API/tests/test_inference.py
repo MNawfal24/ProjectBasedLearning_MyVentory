@@ -14,15 +14,15 @@ import pytest
 
 
 def require_ready(client, model_id: str) -> None:
-    if model_id not in client.get("/api/v1/ready").get_json()["ready_models"]:
+    if model_id not in client.get("/api/v1/ready").json()["ready_models"]:
         pytest.skip(f"model {model_id} tidak tersedia pada artefak")
 
 
 def test_sales_forecast_is_deterministic_and_ordered(client):
     require_ready(client, "sales_forecast")
     payload = {"outlet": "SHOP001", "horizon_days": 5}
-    first = client.post("/api/v1/sales-forecast", json=payload).get_json()
-    second = client.post("/api/v1/sales-forecast", json=payload).get_json()
+    first = client.post("/api/v1/sales-forecast", json=payload).json()
+    second = client.post("/api/v1/sales-forecast", json=payload).json()
 
     assert [point["predicted_net_sales"] for point in first["predictions"]] == [
         point["predicted_net_sales"] for point in second["predictions"]
@@ -42,10 +42,10 @@ def test_sales_forecast_supports_all_outlets_aggregate(client):
     require_ready(client, "sales_forecast")
     aggregate = client.post("/api/v1/sales-forecast", json={"outlet": None, "horizon_days": 3})
     assert aggregate.status_code == 200, aggregate.text
-    body = aggregate.get_json()
+    body = aggregate.json()
     assert body["outlet"] is None
     per_outlet = sum(
-        client.post("/api/v1/sales-forecast", json={"outlet": outlet, "horizon_days": 3}).get_json()["summary"]["total_predicted_net_sales"]
+        client.post("/api/v1/sales-forecast", json={"outlet": outlet, "horizon_days": 3}).json()["summary"]["total_predicted_net_sales"]
         for outlet in ("SHOP001", "SHOP002", "SHOP003")
     )
     assert body["summary"]["total_predicted_net_sales"] == pytest.approx(per_outlet, rel=1e-6)
@@ -53,7 +53,7 @@ def test_sales_forecast_supports_all_outlets_aggregate(client):
 
 def test_sales_forecast_magnitude_is_plausible_against_recent_actuals(client):
     require_ready(client, "sales_forecast")
-    body = client.post("/api/v1/sales-forecast", json={"outlet": "SHOP001", "horizon_days": 7}).get_json()
+    body = client.post("/api/v1/sales-forecast", json={"outlet": "SHOP001", "horizon_days": 7}).json()
     recent_avg = body["summary"]["last_7_days_actual_net_sales"] / 7
     predicted_avg = body["summary"]["average_daily_net_sales"]
     # the holdout WAPE of this model is ~0.05; a 4x band catches a broken feature path
@@ -65,7 +65,7 @@ def test_demand_forecast_returns_qty_and_reorder(client):
     body = client.post(
         "/api/v1/demand-forecast",
         json={"outlet": "SHOP001", "product": "Friendly Coffee (Ice)", "horizon_days": 4},
-    ).get_json()
+    ).json()
     assert len(body["predictions"]) == 4
     assert all(point["predicted_qty"] >= 0 for point in body["predictions"])
     expected_reorder = math.ceil(body["summary"]["total_predicted_qty"] / body["horizon_days"] * 7)
@@ -78,7 +78,7 @@ def test_segmentation_assigns_labels_and_top_products(client):
     body = client.post(
         "/api/v1/segmentation",
         json={"products": ["Chocolate (Gedhe)", "Friendly Coffee (Ice)"]},
-    ).get_json()
+    ).json()
     assert body["n_products"] == 2
     assert [item["product"] for item in body["assignments"]] == ["Chocolate (Gedhe)", "Friendly Coffee (Ice)"]
     for item in body["assignments"]:
@@ -97,7 +97,7 @@ def test_segmentation_ignores_batch_order(client):
     require_ready(client, "product_segmentation")
     low = "Chocolate (Gedhe)"
     high = "Friendly Coffee (Ice)"
-    forward = client.post("/api/v1/segmentation", json={"products": [low, high]}).get_json()["assignments"]
-    backward = client.post("/api/v1/segmentation", json={"products": [high, low]}).get_json()["assignments"]
+    forward = client.post("/api/v1/segmentation", json={"products": [low, high]}).json()["assignments"]
+    backward = client.post("/api/v1/segmentation", json={"products": [high, low]}).json()["assignments"]
     assert forward[0]["cluster"] == backward[1]["cluster"]
     assert forward[1]["cluster"] == backward[0]["cluster"]
