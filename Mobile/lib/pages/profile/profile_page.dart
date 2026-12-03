@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'package:myventory/core/app_state.dart';
 import 'package:myventory/core/controllers/auth_controller.dart';
+import 'package:myventory/core/settings/app_settings.dart';
 import 'package:myventory/data/mock_data.dart';
 import 'package:myventory/widgets/app_theme.dart';
+import 'about_page.dart';
+import 'notifications_page.dart';
+import 'settings_page.dart';
+import 'store_management_page.dart';
 
 class ProfilePage extends StatelessWidget {
   final InventoryStore store;
@@ -21,14 +27,11 @@ class ProfilePage extends StatelessWidget {
     final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
 
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFFEAF2FF),
-            Color(0xFFF5F7FB),
-          ],
+          colors: context.appPageGradient,
         ),
       ),
       child: SafeArea(
@@ -43,7 +46,7 @@ class ProfilePage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: context.appTextPrimary,
                     fontFamily: textFamily,
                   ),
                 ),
@@ -53,11 +56,13 @@ class ProfilePage extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.appSurface,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
+                      color: Colors.black.withValues(
+                        alpha: context.isDarkMode ? 0.25 : 0.02,
+                      ),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -80,7 +85,7 @@ class ProfilePage extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                        color: context.appTextPrimary,
                         fontFamily: textFamily,
                       ),
                     ),
@@ -88,11 +93,19 @@ class ProfilePage extends StatelessWidget {
                     Text(
                       auth.user?['email'] ?? '-',
                       style: TextStyle(
-                        color: AppTheme.textSecondary,
+                        color: context.appTextSecondary,
                         fontFamily: textFamily,
                       ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              AnimatedBuilder(
+                animation: appSettings,
+                builder: (context, _) => _StoreInfoCard(
+                  settings: appSettings,
+                  textFamily: textFamily,
                 ),
               ),
               const SizedBox(height: 18),
@@ -101,10 +114,10 @@ class ProfilePage extends StatelessWidget {
                 title: 'Store Information',
                 subtitle: 'Manage your store profile',
                 onTap: () {
-                  _showInfoDialog(
-                    context,
-                    'Store Information',
-                    'Kopi Senja Cafe\nMalang, Indonesia',
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => StoreManagementPage(settings: appSettings),
+                    ),
                   );
                 },
               ),
@@ -113,10 +126,13 @@ class ProfilePage extends StatelessWidget {
                 title: 'Notifications',
                 subtitle: 'Manage notification preferences',
                 onTap: () {
-                  _showInfoDialog(
-                    context,
-                    'Notifications',
-                    'Low stock notifications are enabled.',
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => NotificationsPage(
+                        store: store,
+                        settings: appSettings,
+                      ),
+                    ),
                   );
                 },
               ),
@@ -125,10 +141,13 @@ class ProfilePage extends StatelessWidget {
                 title: 'Settings',
                 subtitle: 'Application settings',
                 onTap: () {
-                  _showInfoDialog(
-                    context,
-                    'Settings',
-                    'Settings page will be connected later.',
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SettingsPage(
+                        settings: appSettings,
+                        store: store,
+                      ),
+                    ),
                   );
                 },
               ),
@@ -137,10 +156,10 @@ class ProfilePage extends StatelessWidget {
                 title: 'About Myventory',
                 subtitle: 'Smart Inventory for UMKM',
                 onTap: () {
-                  _showInfoDialog(
-                    context,
-                    'About Myventory',
-                    'Smart Inventory prototype for UMKM and cafe businesses.',
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AboutPage(),
+                    ),
                   );
                 },
               ),
@@ -189,23 +208,129 @@ class ProfilePage extends StatelessWidget {
     }
   }
 
-  void _showInfoDialog(BuildContext context, String title, String message) {
-    showDialog(
-      context: context,
-      builder: (_) {
-        return AlertDialog(
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text('Close'),
+}
+
+class _StoreInfoCard extends StatelessWidget {
+  final AppSettings settings;
+  final String textFamily;
+
+  const _StoreInfoCard({
+    required this.settings,
+    required this.textFamily,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final address = settings.storeAddress.trim();
+    final hours = settings.storeOpeningHours.trim();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: context.appSurface,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: context.isDarkMode ? 0.25 : 0.02,
+            ),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.storefront_outlined, color: AppTheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Informasi Toko',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: context.appTextPrimary,
+                    fontFamily: textFamily,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => StoreManagementPage(settings: settings),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text('Edit', style: TextStyle(fontFamily: textFamily)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            settings.storeName,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: context.appTextPrimary,
+              fontFamily: textFamily,
+            ),
+          ),
+          if (address.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _InfoRow(
+              icon: Icons.location_on_outlined,
+              text: address,
+              textFamily: textFamily,
             ),
           ],
-        );
-      },
+          if (hours.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _InfoRow(
+              icon: Icons.schedule_outlined,
+              text: hours,
+              textFamily: textFamily,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final String textFamily;
+
+  const _InfoRow({
+    required this.icon,
+    required this.text,
+    required this.textFamily,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: context.appTextSecondary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: context.appTextSecondary,
+              fontFamily: textFamily,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -231,7 +356,7 @@ class _MenuItem extends StatelessWidget {
     final primary = AppTheme.primary;
 
     return Material(
-      color: Colors.white,
+      color: context.appSurface,
       borderRadius: BorderRadius.circular(16),
       child: ListTile(
         onTap: onTap,
@@ -252,20 +377,20 @@ class _MenuItem extends StatelessWidget {
           title,
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: textColor ?? AppTheme.textPrimary,
+            color: textColor ?? context.appTextPrimary,
             fontFamily: textFamily,
           ),
         ),
         subtitle: Text(
           subtitle,
           style: TextStyle(
-            color: AppTheme.textSecondary,
+            color: context.appTextSecondary,
             fontFamily: textFamily,
           ),
         ),
         trailing: Icon(
           Icons.chevron_right,
-          color: AppTheme.textSecondary,
+          color: context.appTextSecondary,
         ),
       ),
     );

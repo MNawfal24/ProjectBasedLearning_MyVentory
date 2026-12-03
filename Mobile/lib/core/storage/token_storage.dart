@@ -1,4 +1,6 @@
 /// Penyimpanan token autentikasi yang dienkripsi secara native.
+library;
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class TokenStorage {

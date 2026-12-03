@@ -14,7 +14,7 @@ import PageHeader from '../../Components/PageHeader.vue';
 import Pagination from '../../Components/Pagination.vue';
 import Panel from '../../Components/Panel.vue';
 import { formatDate, formatDateTime, formatNumber } from '../../format';
-import { useChartColors, visitWith } from '../../ui';
+import { useAutoRefresh, useChartColors, visitWith } from '../../ui';
 
 const props = defineProps({
     stocks: { type: Object, required: true },
@@ -26,6 +26,9 @@ const props = defineProps({
     chart: { type: Object, required: true },
     as_of: { type: String, default: null },
 });
+
+// Segarkan daftar & ringkasan stok secara berkala tanpa mengganggu form.
+useAutoRefresh(['stocks', 'movements', 'summary', 'chart', 'as_of'], 15000);
 
 const showMovement = ref(false);
 const editing = ref(null);
@@ -88,6 +91,11 @@ function statusOf(stock) {
 
     return { label: 'Aman', variant: 'default' };
 }
+
+// Baris yang baru saja berubah (mis. stok masuk dari app mobile) diberi
+// penanda supaya langsung menonjol di urutan teratas.
+const RECENT_WINDOW_MS = 10 * 60 * 1000;
+const isRecent = (iso) => !!iso && Date.now() - new Date(iso).getTime() < RECENT_WINDOW_MS;
 
 const statuses = [
     { value: '', label: 'Semua' },
@@ -219,6 +227,10 @@ const balanceHint = computed(() =>
                             {{ row.outlet }} &middot; {{ row.sku ?? 'tanpa SKU' }} &middot; minimum
                             {{ formatNumber(row.min_quantity) }}
                         </p>
+                        <p class="mt-0.5 flex items-center gap-1.5 text-2xs text-muted">
+                            Diperbarui {{ row.updated_at ? formatDateTime(row.updated_at) : '—' }}
+                            <Badge v-if="isRecent(row.updated_at)" variant="default">Baru</Badge>
+                        </p>
                         <div class="mt-1.5 flex items-baseline justify-between gap-3">
                             <span class="numeric text-body font-medium text-ink">
                                 {{ formatNumber(row.quantity) }} <span class="text-xs text-muted">{{ row.unit }}</span>
@@ -269,6 +281,7 @@ const balanceHint = computed(() =>
                                     </select>
                                 </div>
                             </TableHead>
+                            <TableHead>Terakhir diperbarui</TableHead>
                             <TableHead class="text-right">Aksi</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -283,6 +296,12 @@ const balanceHint = computed(() =>
                             <TableCell class="numeric text-right text-xs text-muted">{{ formatNumber(row.min_quantity) }}</TableCell>
                             <TableCell>
                                 <Badge :variant="statusOf(row).variant">{{ statusOf(row).label }}</Badge>
+                            </TableCell>
+                            <TableCell class="text-xs text-muted">
+                                <span class="inline-flex items-center gap-1.5">
+                                    {{ row.updated_at ? formatDateTime(row.updated_at) : '—' }}
+                                    <Badge v-if="isRecent(row.updated_at)" variant="default">Baru</Badge>
+                                </span>
                             </TableCell>
                             <TableCell class="text-right">
                                 <Button variant="link" size="sm" class="h-auto p-0" @click="openMinimum(row)">Atur minimum</Button>

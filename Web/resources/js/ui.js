@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const STORAGE_KEY = 'myventory-theme';
 
@@ -37,6 +37,50 @@ export function useChartColors() {
             accent: read('--color-accent', '#a14a08'),
             danger: read('--color-danger', '#b91c1c'),
         };
+    });
+}
+
+/**
+ * Re-fetch the given Inertia props on an interval so data changed by another
+ * client (e.g. stock intake on the mobile app) shows up without a manual
+ * refresh. Pauses while the tab is hidden and never overlaps a request.
+ */
+export function useAutoRefresh(only, intervalMs = 15000) {
+    let timer = null;
+    let busy = false;
+
+    const tick = () => {
+        if (busy || document.visibilityState !== 'visible') {
+            return;
+        }
+
+        busy = true;
+        router.reload({
+            only,
+            preserveScroll: true,
+            preserveState: true,
+            onFinish: () => {
+                busy = false;
+            },
+        });
+    };
+
+    const onVisibilityChange = () => {
+        if (document.visibilityState === 'visible') {
+            tick();
+        }
+    };
+
+    onMounted(() => {
+        timer = window.setInterval(tick, intervalMs);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+    });
+
+    onBeforeUnmount(() => {
+        if (timer !== null) {
+            window.clearInterval(timer);
+        }
+        document.removeEventListener('visibilitychange', onVisibilityChange);
     });
 }
 

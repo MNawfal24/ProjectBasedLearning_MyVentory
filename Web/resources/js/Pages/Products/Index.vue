@@ -11,12 +11,15 @@ import Icon from '../../Components/Icon.vue';
 import Modal from '../../Components/Modal.vue';
 import PageHeader from '../../Components/PageHeader.vue';
 import { formatCurrency, formatNumber } from '../../format';
-import { visitWith } from '../../ui';
+import { useAutoRefresh, visitWith } from '../../ui';
 
 const props = defineProps({
     products: { type: Array, required: true },
     filters: { type: Object, required: true },
 });
+
+// Segarkan daftar produk (termasuk saldo stok) secara berkala.
+useAutoRefresh(['products', 'filters'], 20000);
 
 const search = ref(props.filters.search ?? '');
 const editing = ref(null);

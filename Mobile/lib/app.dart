@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:myventory/core/app_state.dart';
+import 'package:myventory/core/controllers/auth_controller.dart';
 import 'data/mock_data.dart';
 import 'pages/auth/landing_page.dart';
 import 'pages/dashboard/dashboard_page.dart';
@@ -11,15 +12,33 @@ import 'widgets/app_theme.dart';
 import 'widgets/bottom_nav_bar.dart';
 
 class MyventoryApp extends StatelessWidget {
-  const MyventoryApp({super.key});
+  /// Opsional agar pengujian dapat memakai implementasi palsu tanpa jaringan.
+  final AuthController? auth;
+  final InventoryStore? store;
+
+  const MyventoryApp({
+    super.key,
+    this.auth,
+    this.store,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Myventory',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: const AuthGate(),
+    return AnimatedBuilder(
+      animation: appSettings,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Myventory',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: appSettings.themeMode,
+          home: AuthGate(
+            auth: auth ?? authController,
+            store: store,
+          ),
+        );
+      },
     );
   }
 }
@@ -27,41 +46,49 @@ class MyventoryApp extends StatelessWidget {
 /// Gerbang autentikasi: halaman masuk ketika belum terautentikasi, dan
 /// halaman utama aplikasi setelah masuk.
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key});
+  final AuthController auth;
+  final InventoryStore? store;
+
+  const AuthGate({
+    super.key,
+    required this.auth,
+    this.store,
+  });
 
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
 
 class _AuthGateState extends State<AuthGate> {
-  late final InventoryStore _store = InventoryStore();
+  late final InventoryStore _store = widget.store ?? InventoryStore();
 
   @override
   void initState() {
     super.initState();
+    widget.auth.initialize();
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: authController,
+      animation: widget.auth,
       builder: (context, _) {
-        if (!authController.initialized) {
+        if (!widget.auth.initialized) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
 
-        if (!authController.isAuthenticated) {
+        if (!widget.auth.isAuthenticated) {
           return LandingPage(
-            auth: authController,
+            auth: widget.auth,
           );
         }
 
         return AppShell(
           store: _store,
           onLogout: () async {
-            await authController.logout();
+            await widget.auth.logout();
           },
         );
       },

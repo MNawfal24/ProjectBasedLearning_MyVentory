@@ -59,6 +59,8 @@ class AuthController extends Controller
      */
     private function abilitiesFor(User $user): array
     {
-        return $user->isAdmin() ? ['read', 'write'] : ['read'];
+        // Staff tokens carry the write ability only to log stock movements from
+        // the mobile app; other write routes still require the admin role.
+        return ['read', 'write'];
     }
 }

@@ -8,14 +8,20 @@ import 'package:myventory/injection_container.dart';
 /// melalui Laravel REST API (tidak lagi data tiruan).
 class InventoryStore extends ChangeNotifier {
   final List<Product> _products = [];
+  final List<Product> _allProducts = [];
   final Map<String, int> _demandCache = {};
   final Map<String, List<Map<String, dynamic>>> _demandSeries = {};
 
   List<Product> get products => _products;
-  List<Product> get lowStockProducts => sl.getLowStockProducts();
-  int get totalProducts => sl.productRepository.getTotalProducts();
-  int get totalLowStock => sl.productRepository.getTotalLowStock();
-  int get totalStock => sl.productRepository.getTotalStock();
+
+  /// Daftar lengkap (semua halaman) khusus halaman Prediction, terpisah dari
+  /// `products` agar paginasi halaman Products tidak terganggu.
+  List<Product> get allProducts => _allProducts;
+  List<Product> get lowStockProducts =>
+      _products.where((product) => product.isLowStock).toList();
+  int get totalProducts => _products.length;
+  int get totalLowStock => lowStockProducts.length;
+  int get totalStock => _products.fold(0, (sum, product) => sum + product.stock);
 
   bool _loading = false;
   bool get loading => _loading;
@@ -58,6 +64,34 @@ class InventoryStore extends ChangeNotifier {
       _loading = false;
       notifyListeners();
     }
+  }
+
+  /// Muat seluruh produk dari semua halaman. Dipakai halaman Prediction yang
+  /// butuh daftar lengkap; tidak mengubah `products`/paginasi halaman Products.
+  Future<void> loadAllProducts({String? outletId}) async {
+    try {
+      final all = <Product>[];
+      var page = 1;
+      var lastPage = 1;
+
+      do {
+        final response = await sl.productRemoteDataSource.getProductsPaged(
+          page: page,
+          perPage: 100,
+          outletId: outletId,
+        );
+        all.addAll(response['data'] as List<Product>);
+        lastPage = response['last_page'] as int? ?? 1;
+        page++;
+      } while (page <= lastPage);
+
+      _allProducts
+        ..clear()
+        ..addAll(all);
+    } catch (e) {
+      _error = ApiClient.errorFrom(e).message;
+    }
+    notifyListeners();
   }
 
   Product? getProductById(String id) {
@@ -104,6 +138,41 @@ class InventoryStore extends ChangeNotifier {
     }
   }
 
+  /// Perbarui kontak supplier produk tanpa mengubah harga atau saldo stok.
+  Future<void> updateSupplier({
+    required String productId,
+    String? supplierName,
+    String? supplierPhone,
+    String? outletId,
+  }) async {
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final updated = await sl.productRemoteDataSource.updateSupplier(
+        productId: productId,
+        supplierName: supplierName,
+        supplierPhone: supplierPhone,
+        outletId: outletId,
+      );
+      _replaceProduct(updated);
+      _message = 'Info supplier diperbarui.';
+    } catch (e) {
+      _error = ApiClient.errorFrom(e).message;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
+  void _replaceProduct(Product updated) {
+    final index = _products.indexWhere((product) => product.id == updated.id);
+    if (index != -1) _products[index] = updated;
+    final allIndex =
+        _allProducts.indexWhere((product) => product.id == updated.id);
+    if (allIndex != -1) _allProducts[allIndex] = updated;
+  }
+
   /// Hapus produk (soft delete di server).
   Future<void> deleteProduct(String id) async {
     _loading = true;
@@ -140,7 +209,7 @@ class InventoryStore extends ChangeNotifier {
         quantity: quantity,
         note: note,
       );
-      await load(outletId: outletId);
+      await load(page: _currentPage, outletId: outletId);
       _message = 'Pergerakan stok tercatat.';
     } catch (e) {
       _error = ApiClient.errorFrom(e).message;

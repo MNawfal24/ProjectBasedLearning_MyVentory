@@ -40,10 +40,18 @@ Route::prefix('v1')->name('api.')->group(function () {
             Route::get('predictions/stock', [PredictionController::class, 'stockPrediction']);
         });
 
-        // Writes stay in the dashboard. Mobile tokens never carry the write ability.
+        // Staff accounts used by the mobile app may record incoming stock so a
+        // received delivery can be logged from the field.
+        Route::middleware('abilities:write')->group(function () {
+            Route::post('stocks/movements', [StockController::class, 'store']);
+
+            // Staff dapat melengkapi kontak supplier tanpa akses ubah harga/stok.
+            Route::patch('products/{product}/supplier', [ProductController::class, 'updateSupplier']);
+        });
+
+        // The rest of the write surface stays admin-only in the dashboard.
         Route::middleware(['abilities:write', 'role:admin'])->group(function () {
             Route::apiResource('products', ProductController::class)->only(['store', 'update', 'destroy']);
-            Route::post('stocks/movements', [StockController::class, 'store']);
             Route::post('stocks/rebuild', [StockController::class, 'rebuild']);
             Route::patch('stocks/{stock}', [StockController::class, 'update']);
             Route::apiResource('transactions', TransactionController::class)->only(['store', 'destroy']);

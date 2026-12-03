@@ -40,10 +40,20 @@ class Product {
   String? get supplierWhatsappNumber {
     final digits = (supplierPhone ?? '').replaceAll(RegExp(r'\D'), '');
     if (digits.isEmpty) return null;
-    if (digits.startsWith('62')) return digits;
-    if (digits.startsWith('0')) return '62${digits.substring(1)}';
-    if (digits.startsWith('8')) return '62$digits';
-    return digits;
+
+    final String number;
+    if (digits.startsWith('62')) {
+      number = digits;
+    } else if (digits.startsWith('0')) {
+      number = '62${digits.substring(1)}';
+    } else if (digits.startsWith('8')) {
+      number = '62$digits';
+    } else {
+      number = digits;
+    }
+
+    if (number.length < 8 || number.length > 15) return null;
+    return number;
   }
 
   Uri? get supplierWhatsappUri {

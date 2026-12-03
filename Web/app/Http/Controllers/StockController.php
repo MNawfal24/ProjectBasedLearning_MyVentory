@@ -35,7 +35,9 @@ class StockController extends Controller
             $query->where('quantity', '<=', 0);
         }
 
-        $rows = $query->orderBy('quantity')->paginate(25)->withQueryString();
+        // Most recently changed rows first so stock updates (from the mobile app
+        // or the web) surface at the top of the list.
+        $rows = $query->orderByDesc('updated_at')->orderByDesc('id')->paginate(25)->withQueryString();
 
         // Aggregates come from the outlet scope only: a chart limited to one status
         // would show a single bar and say nothing.
@@ -57,6 +59,7 @@ class StockController extends Controller
                 'unit' => $stock->product->unit,
                 'quantity' => (float) $stock->quantity,
                 'min_quantity' => (float) $stock->min_quantity,
+                'updated_at' => $stock->updated_at?->toIso8601String(),
             ]),
             'movements' => StockMovement::query()
                 ->with(['outlet:id,code', 'product:id,name,unit'])

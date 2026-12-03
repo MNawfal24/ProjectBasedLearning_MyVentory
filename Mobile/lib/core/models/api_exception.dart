@@ -1,4 +1,6 @@
 /// Kesalahan respons dari API Laravel.
+library;
+
 import 'package:dio/dio.dart';
 
 class ApiException implements Exception {

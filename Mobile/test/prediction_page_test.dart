@@ -14,6 +14,9 @@ class FakeInventoryStore extends InventoryStore {
   List<Product> get products => _fakeProducts;
 
   @override
+  List<Product> get allProducts => _fakeProducts;
+
+  @override
   bool get loading => _fakeLoading;
 
   @override
@@ -45,7 +48,13 @@ class FakeInventoryStore extends InventoryStore {
   int recommendedRestock(Product product) => 10;
 
   @override
-  Future<void> load({String? outletId}) async {}
+  Future<void> load({int page = 1, String? outletId}) async {}
+
+  @override
+  Future<void> loadAllProducts({String? outletId}) async {}
+
+  @override
+  Future<void> fetchDemand(Product product) async {}
 
   @override
   Future<Map<String, dynamic>> fetchDashboardSummary({
@@ -118,6 +127,7 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
 
       // Empty state harus muncul dan tidak melempar error
       expect(find.text('Belum Ada Produk'), findsOneWidget);

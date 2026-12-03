@@ -12,7 +12,7 @@ import RankList from '../Components/RankList.vue';
 import RevenueChart from '../Components/RevenueChart.vue';
 import StatStrip from '../Components/StatStrip.vue';
 import { formatCompact, formatCurrency, formatDate, formatDateTime, formatNumber } from '../format';
-import { visitWith } from '../ui';
+import { useAutoRefresh, visitWith } from '../ui';
 
 const props = defineProps({
     stats: { type: Object, required: true },
@@ -21,6 +21,10 @@ const props = defineProps({
     recent: { type: Array, required: true },
     sales_forecast: { type: Object, default: null },
 });
+
+// Muat ulang angka stok/penjualan secara berkala agar perubahan dari aplikasi
+// mobile (mis. tambah stok) langsung terlihat tanpa refresh manual.
+useAutoRefresh(['stats', 'recent'], 30000);
 
 const periods = [
     { days: 7, label: '7 hari' },

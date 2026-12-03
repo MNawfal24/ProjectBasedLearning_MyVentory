@@ -93,6 +93,24 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 ),
               ],
             ),
+            if (widget.store != null && product.outletId != null) ...[
+              const SizedBox(height: 15),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => _promptAddStock(context, product),
+                  icon: const Icon(Icons.add_box_outlined),
+                  label: const Text('Tambah Stok'),
+                ),
+              ),
+            ],
             const SizedBox(height: 15),
             _buildPriceCard(product),
             const SizedBox(height: 15),
@@ -111,7 +129,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Perubahan stok, harga, dan batas minimum dilakukan dari dashboard web.',
+                      'Stok masuk bisa ditambahkan dari aplikasi ini. Perubahan harga dan batas minimum dilakukan dari dashboard web.',
                       style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.textPrimary,
@@ -180,17 +198,135 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
   }
 
-  Future<void> _openWhatsapp(Product product) async {
-    final uri = product.supplierWhatsappUri;
+  Future<void> _promptAddStock(BuildContext context, Product product) async {
+    final store = widget.store;
+    final outletId = product.outletId;
+    if (store == null || outletId == null) return;
+
+    final controller = TextEditingController();
+    final formKey = GlobalKey<FormState>();
     final messenger = ScaffoldMessenger.of(context);
-    if (uri == null) return;
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication)
-        .catchError((_) => false);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Tambah Stok ${product.name}'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: 'Jumlah masuk (${product.unit})',
+              hintText: '0',
+            ),
+            validator: (value) {
+              final parsed =
+                  double.tryParse((value ?? '').trim().replaceAll(',', '.'));
+              if (parsed == null || parsed <= 0) {
+                return 'Masukkan jumlah lebih dari 0';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.of(dialogContext).pop(true);
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    final quantity =
+        double.tryParse(controller.text.trim().replaceAll(',', '.')) ?? 0;
+    if (quantity <= 0) return;
+
+    await store.adjustStock(
+      outletId: outletId,
+      productId: product.id,
+      type: 'in',
+      quantity: quantity,
+      note: 'Stok masuk dari aplikasi mobile',
+    );
+
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          store.error ??
+              'Stok +${quantity.toStringAsFixed(0)} ${product.unit} tersimpan dan tersinkron ke web.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openWhatsapp(Product product) async {
+    final number = product.supplierWhatsappNumber;
+    final webUri = product.supplierWhatsappUri;
+    final messenger = ScaffoldMessenger.of(context);
+    if (number == null || webUri == null) return;
+
+    final appUri = Uri.parse('whatsapp://send?phone=$number');
+    if (await canLaunchUrl(appUri)) {
+      final opened = await launchUrl(
+        appUri,
+        mode: LaunchMode.externalApplication,
+      ).catchError((_) => false);
+      if (opened) return;
+    }
+
+    final opened = await launchUrl(
+      webUri,
+      mode: LaunchMode.externalApplication,
+    ).catchError((_) => false);
     if (!opened) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Tidak dapat membuka WhatsApp.')),
+        const SnackBar(
+          content: Text(
+            'Tidak dapat membuka WhatsApp. Pastikan aplikasi WhatsApp terpasang.',
+          ),
+        ),
       );
     }
+  }
+
+  Future<void> _promptSupplier(Product product) async {
+    final store = widget.store;
+    if (store == null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final input = await showDialog<_SupplierInput>(
+      context: context,
+      builder: (_) => _SupplierFormDialog(product: product),
+    );
+    if (input == null) return;
+
+    await store.updateSupplier(
+      productId: product.id,
+      supplierName: input.name.isEmpty ? null : input.name,
+      supplierPhone: input.phone.isEmpty ? null : input.phone,
+      outletId: product.outletId,
+    );
+
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(store.error ?? 'Info supplier berhasil disimpan.'),
+      ),
+    );
   }
 
   Widget _buildSupplierCard(Product product) {
@@ -207,17 +343,48 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Supplier Information',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Supplier Information',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                ),
+              ),
+              if (widget.store != null)
+                IconButton(
+                  tooltip: 'Edit info supplier',
+                  onPressed: () => _promptSupplier(product),
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                ),
+            ],
           ),
-          const SizedBox(height: 18),
-          if (!product.hasSupplier)
+          const SizedBox(height: 10),
+          if (!product.hasSupplier) ...[
             const Text(
               'Belum ada data supplier untuk produk ini.',
               style: TextStyle(color: Colors.grey),
-            )
-          else ...[
+            ),
+            if (widget.store != null) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.primary,
+                    side: const BorderSide(color: AppTheme.primary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => _promptSupplier(product),
+                  icon: const Icon(Icons.add_business_outlined),
+                  label: const Text('Tambah Info Supplier'),
+                ),
+              ),
+            ],
+          ] else ...[
             _PriceRow(
               label: 'Supplier',
               value: name.isEmpty ? '-' : name,
@@ -225,7 +392,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             const SizedBox(height: 12),
             _PriceRow(
               label: 'WhatsApp',
-              value: hasPhone ? '+${product.supplierWhatsappNumber}' : '-',
+              value: hasPhone
+                  ? 'wa.me/${product.supplierWhatsappNumber}'
+                  : '-',
             ),
             if (hasPhone) ...[
               const SizedBox(height: 16),
@@ -242,10 +411,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ),
                   onPressed: () => _openWhatsapp(product),
                   icon: const Icon(Icons.chat_outlined),
-                  label: Text(
-                    'Hubungi via WhatsApp (wa.me/${product.supplierWhatsappNumber})',
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  label: const Text('Chat via WhatsApp'),
                 ),
               ),
             ],
@@ -276,6 +442,105 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           _PriceRow(label: 'Selling Price', value: currency(product.sellPrice)),
         ],
       ),
+    );
+  }
+}
+
+class _SupplierInput {
+  final String name;
+  final String phone;
+
+  const _SupplierInput({required this.name, required this.phone});
+}
+
+class _SupplierFormDialog extends StatefulWidget {
+  final Product product;
+
+  const _SupplierFormDialog({required this.product});
+
+  @override
+  State<_SupplierFormDialog> createState() => _SupplierFormDialogState();
+}
+
+class _SupplierFormDialogState extends State<_SupplierFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController =
+        TextEditingController(text: widget.product.supplierName ?? '');
+    _phoneController =
+        TextEditingController(text: widget.product.supplierPhone ?? '');
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(
+      _SupplierInput(
+        name: _nameController.text.trim(),
+        phone: _phoneController.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Info Supplier'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _nameController,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Nama Supplier',
+                hintText: 'Contoh: PT Sumber Air',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'No. HP / WhatsApp',
+                hintText: 'Contoh: 0812 3456 7890',
+                helperText: 'Otomatis dibuka lewat wa.me/62...',
+              ),
+              validator: (value) {
+                final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
+                if (digits.isEmpty) return null;
+                if (digits.length < 8 || digits.length > 15) {
+                  return 'Nomor HP tidak valid.';
+                }
+                return null;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Simpan'),
+        ),
+      ],
     );
   }
 }

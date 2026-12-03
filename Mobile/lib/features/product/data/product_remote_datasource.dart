@@ -67,6 +67,24 @@ class ProductRemoteDataSource {
     return _productFromJson(response.data['data'] as Map<String, dynamic>);
   }
 
+  /// Perbarui kontak supplier tanpa mengubah harga atau saldo stok.
+  Future<Product> updateSupplier({
+    required String productId,
+    String? supplierName,
+    String? supplierPhone,
+    String? outletId,
+  }) async {
+    final data = <String, dynamic>{
+      'supplier_name': supplierName,
+      'supplier_phone': supplierPhone,
+    };
+    if (outletId != null && outletId.isNotEmpty) {
+      data['outlet_id'] = outletId;
+    }
+    final response = await dio.patch('/products/$productId/supplier', data: data);
+    return _productFromJson(response.data['data'] as Map<String, dynamic>);
+  }
+
   /// Hapus produk (soft delete di server).
   Future<void> deleteProduct(String id) async {
     await dio.delete('/products/$id');

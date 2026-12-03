@@ -20,6 +20,7 @@ class PredictionPage extends StatefulWidget {
 class _PredictionPageState extends State<PredictionPage> {
   String? selectedProductId;
   final Set<String> _requested = {};
+  bool _loadingAll = true;
 
   void _ensureForecast(Product product) {
     if (_requested.contains(product.id)) return;
@@ -30,6 +31,13 @@ class _PredictionPageState extends State<PredictionPage> {
   @override
   void initState() {
     super.initState();
+    _loadAllProducts();
+  }
+
+  Future<void> _loadAllProducts() async {
+    await widget.store.loadAllProducts();
+    if (!mounted) return;
+    setState(() => _loadingAll = false);
   }
 
   void _showAllPredictions(BuildContext context, String textFamily) {
@@ -79,7 +87,7 @@ class _PredictionPageState extends State<PredictionPage> {
               ),
               const SizedBox(height: 16),
               Expanded(
-                child: widget.store.products.isEmpty
+                child: widget.store.allProducts.isEmpty
                     ? Center(
                         child: Text(
                           'No products available for prediction',
@@ -90,9 +98,9 @@ class _PredictionPageState extends State<PredictionPage> {
                         ),
                       )
                     : ListView.builder(
-                        itemCount: widget.store.products.length,
+                        itemCount: widget.store.allProducts.length,
                         itemBuilder: (context, index) {
-                          final product = widget.store.products[index];
+                          final product = widget.store.allProducts[index];
                           _ensureForecast(product);
                           final productDemand = widget.store.predictedDemand(product);
                           
@@ -181,10 +189,10 @@ class _PredictionPageState extends State<PredictionPage> {
     return AnimatedBuilder(
       animation: widget.store,
       builder: (context, _) {
-        final products = widget.store.products;
+        final products = widget.store.allProducts;
 
         // 1. Loading state: jika data produk sedang dimuat dan belum ada produk
-        if (widget.store.loading && products.isEmpty) {
+        if (_loadingAll && products.isEmpty) {
           return Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(

@@ -99,6 +99,26 @@ class ProductController extends Controller
         return new ProductResource($this->loadProduct($product, $outlet->id));
     }
 
+    public function updateSupplier(Request $request, Product $product): ProductResource
+    {
+        $data = $request->validate([
+            'supplier_name' => ['nullable', 'string', 'max:120'],
+            'supplier_phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{8,20}$/'],
+        ]);
+
+        $product->supplier_name = filled($data['supplier_name'] ?? null)
+            ? trim($data['supplier_name'])
+            : null;
+        $product->supplier_phone = filled($data['supplier_phone'] ?? null)
+            ? trim($data['supplier_phone'])
+            : null;
+        $product->save();
+
+        $outletId = $request->integer('outlet_id') ?: $this->defaultOutletId();
+
+        return new ProductResource($this->loadProduct($product, $outletId));
+    }
+
     public function destroy(Product $product): JsonResponse
     {
         $product->delete();
