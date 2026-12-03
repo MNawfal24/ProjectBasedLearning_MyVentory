@@ -8,7 +8,6 @@ import shutil
 import sys
 
 import pytest
-from fastapi.testclient import TestClient
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "API"))
@@ -23,13 +22,14 @@ FOLDER_ALIASES = {"demand_forecast": "demand_forecast_product"}
 
 
 @pytest.fixture(scope="session")
-def client() -> TestClient:
+def client():
     """Client backed by the real artefact directory (models are trained in-repo)."""
     settings.artifacts_root = REAL_ARTIFACTS
     registry.artifacts_root = REAL_ARTIFACTS
     metrics_store.reset()
-    with TestClient(create_app()) as test_client:
-        yield test_client
+    app = create_app()
+    app.config.update(TESTING=True)
+    return app.test_client()
 
 
 @pytest.fixture

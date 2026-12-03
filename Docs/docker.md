@@ -80,7 +80,7 @@ Semua variabel punya nilai default di compose, jadi `.env` opsional.
 | Variabel | Default | Keterangan |
 |---|---|---|
 | `WEB_PORT` | `8080` | port dashboard di host |
-| `API_PORT` | `8000` | port FastAPI di host |
+| `API_PORT` | `8000` | port API di host |
 | `DB_DATABASE` | `myventory` | nama database |
 | `DB_USERNAME`, `DB_PASSWORD` | `myventory` | kredensial |
 | `DB_PORT_FORWARD` | `5432` | port PostgreSQL di host |
@@ -88,7 +88,7 @@ Semua variabel punya nilai default di compose, jadi `.env` opsional.
 | `APP_KEY` | kosong | dibuat otomatis bila kosong |
 | `MYVENTORY_SEED` | `true` | impor CSV saat boot pertama |
 
-`web` menerima `ML_API_URL` dan `ML_TIMEOUT` untuk memanggil FastAPI.
+`web` menerima `ML_API_URL` dan `ML_TIMEOUT` untuk memanggil API.
 
 ## Perintah
 

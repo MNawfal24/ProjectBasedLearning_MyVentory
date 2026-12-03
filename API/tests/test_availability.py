@@ -12,7 +12,7 @@ def test_missing_artifacts_keep_the_app_alive(client, empty_artifacts):
 
     ready = client.get("/api/v1/ready")
     assert ready.status_code == 503
-    body = ready.json()
+    body = ready.get_json()
     assert body["status"] == "not_ready"
     assert body["ready_models"] == []
     assert set(body["unavailable_models"]) == EXPECTED_MODELS
@@ -24,14 +24,14 @@ def test_missing_artifacts_keep_the_app_alive(client, empty_artifacts):
 def test_missing_artifacts_return_503_not_ready_with_reason(client, empty_artifacts):
     response = client.post("/api/v1/sales-forecast", json={"outlet": "SHOP001", "horizon_days": 2})
     assert response.status_code == 503
-    body = response.json()
+    body = response.get_json()
     assert body["error"]["code"] == "model_not_ready"
     assert body["error"]["details"]["reason"]
     assert body["request_id"] == response.headers["X-Request-Id"]
 
 
 def test_model_list_reports_unavailable_without_quality_metrics(client, empty_artifacts):
-    body = client.get("/api/v1/models").json()
+    body = client.get("/api/v1/models").get_json()
     assert body["ready_models"] == 0
     for entry in body["models"]:
         assert entry["status"] == "unavailable"
@@ -42,11 +42,11 @@ def test_model_list_reports_unavailable_without_quality_metrics(client, empty_ar
 def test_model_info_of_unavailable_model_returns_503(client, empty_artifacts):
     response = client.get("/api/v1/models/demand_forecast")
     assert response.status_code == 503
-    assert response.json()["error"]["code"] == "model_not_ready"
+    assert response.get_json()["error"]["code"] == "model_not_ready"
 
 
 def test_corrupt_artifact_is_isolated_to_that_model(client, broken_artifact):
-    body = client.get("/api/v1/ready").json()
+    body = client.get("/api/v1/ready").get_json()
     statuses = {item["model_id"]: item for item in body["models"]}
     assert statuses["sales_forecast"]["status"] == "unavailable"
     assert "model.pkl" in statuses["sales_forecast"]["reason"]
@@ -55,7 +55,7 @@ def test_corrupt_artifact_is_isolated_to_that_model(client, broken_artifact):
 
     response = client.post("/api/v1/sales-forecast", json={"outlet": "SHOP001", "horizon_days": 2})
     assert response.status_code == 503
-    assert response.json()["error"]["code"] == "model_not_ready"
+    assert response.get_json()["error"]["code"] == "model_not_ready"
 
 
 def test_registry_marks_artifacts_without_metadata_as_unavailable(tmp_path, monkeypatch):

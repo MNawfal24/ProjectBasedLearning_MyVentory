@@ -1,10 +1,10 @@
-# API — layanan prediksi FastAPI
+# API — layanan prediksi Flask
 
-Folder ini berisi satu aplikasi FastAPI yang melayani lima model machine learning.
+Folder ini berisi satu aplikasi Flask yang melayani lima model machine learning.
 Perannya sempit dan sengaja dibuat begitu: menerima angka, menjalankan model,
 mengembalikan hasil. Tidak ada database, tidak ada login, tidak ada data pengguna.
 
-Stack: Python 3.12, FastAPI, scikit-learn, pandas, joblib.
+Stack: Python 3.12, Flask, scikit-learn, pandas, joblib.
 
 ## Kenapa tanpa database dan tanpa autentikasi
 
@@ -14,7 +14,7 @@ tidak menyimpan data dan tidak punya akun, layanan ini tidak perlu autentikasi
 sendiri. Konsekuensinya: **jangan diekspos ke internet**. Yang memanggil hanya
 Laravel lewat jaringan Docker internal `http://api:8000`.
 
-Aplikasi mobile tidak pernah memanggil FastAPI langsung. Laravel yang meneruskan
+Aplikasi mobile tidak pernah memanggil API langsung. Laravel yang meneruskan
 permintaan lewat `/api/v1/predictions/*` sehingga token staf tetap satu pintu.
 
 ## Lima model
@@ -116,7 +116,7 @@ docker compose --profile api up -d
 # tanpa Docker
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r API/requirements.txt
-cd API && uvicorn app.main:app --host 0.0.0.0 --port 8000
+cd API && flask --app app.main:app run --host 0.0.0.0 --port 8000
 ```
 
 Swagger tersedia di `http://localhost:8000/docs`.

@@ -95,7 +95,7 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080/api/v1
 flutter run --dart-define=API_BASE_URL=https://<domain>.ngrok-free.app/api/v1
 ```
 
-Port `8000` adalah FastAPI dan tidak dipakai aplikasi ini. Android manifest sudah
+Port `8000` adalah API dan tidak dipakai aplikasi ini. Android manifest sudah
 memuat `usesCleartextTraffic="true"`, jadi HTTP lokal diizinkan. Header
 `ngrok-skip-browser-warning` dipasang agar halaman peringatan ngrok tidak muncul.
 

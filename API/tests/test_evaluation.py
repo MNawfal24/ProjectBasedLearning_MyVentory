@@ -30,7 +30,7 @@ def segment_products() -> list[str]:
 
 
 def require_ready(client, model_id: str) -> None:
-    if model_id not in client.get("/api/v1/ready").json()["ready_models"]:
+    if model_id not in client.get("/api/v1/ready").get_json()["ready_models"]:
         pytest.skip(f"model {model_id} tidak tersedia pada artefak")
 
 
@@ -45,7 +45,7 @@ def test_sales_forecast_evaluation_on_real_actuals(client, transactions):
     ]
     response = client.post("/api/v1/models/sales_forecast/evaluate", json={"actuals": actuals})
     assert response.status_code == 200, response.text
-    body = response.json()
+    body = response.get_json()
     assert body["model_id"] == "sales_forecast"
     assert body["rows_evaluated"] == len(actuals)
     assert body["rows_skipped"] == 0
@@ -64,7 +64,7 @@ def test_demand_forecast_evaluation_is_explicitly_unsupported(client):
         json={"actuals": [{"date": "2025-09-30", "outlet": "SHOP001", "product": "Friendly Coffee (Ice)", "qty": 10}]},
     )
     assert response.status_code == 422
-    assert response.json()["error"]["code"] == "evaluation_not_supported"
+    assert response.get_json()["error"]["code"] == "evaluation_not_supported"
 
 
 def test_segmentation_evaluation_rejects_a_single_label(client, segment_products):
@@ -73,7 +73,7 @@ def test_segmentation_evaluation_rejects_a_single_label(client, segment_products
     payload = {"products": [segment_products[0]] * 3}
     response = client.post("/api/v1/models/product_segmentation/evaluate", json=payload)
     assert response.status_code == 422
-    body = response.json()
+    body = response.get_json()
     assert body["error"]["code"] == "evaluation_not_supported"
     assert "metrics" not in body
 
@@ -82,7 +82,7 @@ def test_segmentation_evaluation_on_stored_products(client, segment_products):
     require_ready(client, "product_segmentation")
     response = client.post("/api/v1/models/product_segmentation/evaluate", json={"products": segment_products})
     assert response.status_code == 200, response.text
-    body = response.json()
+    body = response.get_json()
     assert body["rows_evaluated"] == len(segment_products)
     assert -1.0 <= body["metrics"]["silhouette"] <= 1.0
     assert body["metrics"]["davies_bouldin"] >= 0

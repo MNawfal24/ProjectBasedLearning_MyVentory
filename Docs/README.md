@@ -27,7 +27,7 @@ berasal dari baris yang sama.
 Flutter (staf, baca saja)  ──Bearer token──┐
                                            ├──> Laravel /api/v1 ──> PostgreSQL
 Dashboard web (admin)      ──session───────┘              │
-                                                          └──> FastAPI ML
+                                                          └──> Flask ML
                                                                (internal)
 ```
 
@@ -36,7 +36,7 @@ Dashboard web (admin)      ──session───────┘              �
 | Folder | Isi | Baca |
 |---|---|---|
 | `Web/` | Backend Laravel + dashboard Vue. Sumber kebenaran data dan aturan akses. | [web.md](web.md) |
-| `API/` | Layanan FastAPI untuk lima model ML. Tanpa database, tanpa autentikasi, hanya dipanggil Laravel. | [api.md](api.md) |
+| `API/` | Layanan Flask untuk lima model ML. Tanpa database, tanpa autentikasi, hanya dipanggil Laravel. | [api.md](api.md) |
 | `ML/` | Data transaksi, notebook, dan skrip pembentukan dataset. | [ml.md](ml.md) |
 | `Mobile/` | Aplikasi Flutter untuk staf. Tampilan saja. | [mobile.md](mobile.md) |
 | `Docker/` | Dockerfile, entrypoint, konfigurasi Apache, dan skrip verifikasi klik-tembus. | [docker.md](docker.md) |

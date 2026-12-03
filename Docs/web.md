@@ -98,7 +98,7 @@ Web/
 - **DashboardStats** menghitung seluruh KPI dari tabel, tanpa angka contoh.
   Agregasi dilakukan di PHP agar hasilnya sama di PostgreSQL (produksi) dan
   SQLite saat pengujian.
-- **MlClient** satu-satunya pemanggil FastAPI, melalui `ML_API_URL`. Bila layanan
+- **MlClient** satu-satunya pemanggil API, melalui `ML_API_URL`. Bila layanan
   ML mati, endpoint prediksi menjawab `503` tanpa mengganggu endpoint lain.
 
 ## Tabel utama
@@ -153,7 +153,7 @@ database, dan keduanya diimpor apa adanya.
 | `MYVENTORY_ITEM_MASTER_CSV` | `database/data/ItemMaster.csv` | peta ItemID ke produk |
 | `MYVENTORY_ADMIN_EMAIL` | `admin@myventory.com` | akun admin seeder |
 | `MYVENTORY_ADMIN_PASSWORD` | `admin123` | kata sandi awal admin |
-| `ML_API_URL` | `http://api:8000/api/v1` | alamat FastAPI |
+| `ML_API_URL` | `http://api:8000/api/v1` | alamat API |
 | `ML_TIMEOUT` | `10` | detik sebelum prediksi dianggap gagal |
 
 `bootstrap/app.php` mengaktifkan `trustProxies(at: '*')` supaya skema HTTPS dari
