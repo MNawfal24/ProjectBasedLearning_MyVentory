@@ -16,7 +16,6 @@ const navigation = computed(() => {
         { label: 'Overview', href: '/dashboard', icon: 'overview', match: (url) => url === '/dashboard' || url === '/' },
         { label: 'Transactions', href: '/transactions', icon: 'receipt', match: (url) => url.startsWith('/transactions') },
         { label: 'Stock', href: '/stock', icon: 'stock', match: (url) => url.startsWith('/stock') },
-        { label: 'Prediksi', href: '/predictions', icon: 'overview', match: (url) => url.startsWith('/predictions') },
         { label: 'Products', href: '/products', icon: 'product', match: (url) => url.startsWith('/products') },
     ];
 

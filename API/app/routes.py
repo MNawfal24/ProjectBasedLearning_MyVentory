@@ -20,18 +20,10 @@ from app.metrics import metrics_store
 from app.model_registry import registry
 from app.models.base import ArtifactModel
 from app.schemas import (
-    DemandEvaluationRequest,
-    DemandEvaluationResponse,
-    DemandForecastRequest,
-    DemandForecastResponse,
     SalesEvaluationRequest,
     SalesEvaluationResponse,
     SalesForecastRequest,
     SalesForecastResponse,
-    SegmentationEvaluationRequest,
-    SegmentationEvaluationResponse,
-    SegmentationRequest,
-    SegmentationResponse,
 )
 
 router = APIRouter()
@@ -53,8 +45,6 @@ EVALUATION_NOTE = (
 
 EVALUATION_CONTRACTS: dict[str, type] = {
     "sales_forecast": SalesEvaluationRequest,
-    "demand_forecast": DemandEvaluationRequest,
-    "product_segmentation": SegmentationEvaluationRequest,
 }
 
 
@@ -199,48 +189,18 @@ def predict_sales_forecast(payload: SalesForecastRequest, request: Request) -> d
 
 
 @router.post(
-    "/demand-forecast",
-    tags=["predictions"],
-    response_model=DemandForecastResponse,
-    summary="Demand forecasting",
-    description=(
-        "Memprediksi jumlah permintaan harian (unit) satu outlet x produk, beserta perkiraan pendapatan "
-        "dan saran jumlah pemesanan ulang pada horizon yang diminta."
-    ),
-)
-def predict_demand_forecast(payload: DemandForecastRequest, request: Request) -> dict:
-    return _run("demand_forecast", "predict", request, lambda model: model.predict(payload.model_dump()), is_inference=True)
-
-
-@router.post(
-    "/segmentation",
-    tags=["predictions"],
-    response_model=SegmentationResponse,
-    summary="Transaction segmentation",
-    description=(
-        "Mengelompokkan produk ke klaster hasil StandardScaler + KMeans berdasarkan qty per hari, revenue "
-        "per hari, harga per item, cv harian, momentum, kekuatan musiman, dan weekend ratio. Setiap hasil "
-        "menyertakan label segmen dan jarak ke centroid, plus top 5 produk per segmen berdasarkan revenue."
-    ),
-)
-def predict_segmentation(payload: SegmentationRequest, request: Request) -> dict:
-    return _run("product_segmentation", "predict", request, lambda model: model.predict(payload.model_dump()), is_inference=True)
-
-
-@router.post(
     "/models/{model_id}/evaluate",
     tags=["predictions"],
-    response_model=SalesEvaluationResponse | DemandEvaluationResponse | SegmentationEvaluationResponse,
+    response_model=SalesEvaluationResponse,
     summary="Evaluasi model dengan data aktual berlabel",
     description=(
         "Menghitung metrik kualitas model dari data aktual berlabel yang dikirim pada request. "
-        "Bentuk body mengikuti model yang dipilih: sales_forecast memakai pasangan tanggal/outlet + NetSales aktual; "
-        "demand_forecast memakai tanggal/outlet/produk + qty aktual; segmentation memakai daftar produk. "
+        "Bentuk body mengikuti model yang dipilih: sales_forecast memakai pasangan tanggal/outlet + NetSales aktual. "
         "Metrik hanya dihitung bila datanya valid - tidak ada nilai evaluasi fiktif."
     ),
 )
 def evaluate_model(
-    payload: SalesEvaluationRequest | DemandEvaluationRequest | SegmentationEvaluationRequest,
+    payload: SalesEvaluationRequest,
     request: Request,
     model_id: str = Depends(require_evaluate_model),
 ) -> dict:

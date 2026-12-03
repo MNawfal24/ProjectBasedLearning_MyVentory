@@ -41,8 +41,8 @@ def create_app() -> FastAPI:
         title=settings.api_title,
         version=settings.api_version,
         description=(
-            "REST API Smart Inventory yang menyediakan tiga layanan prediksi machine learning: "
-            "sales forecasting, demand forecasting, dan product segmentation.\n\n"
+            "REST API Smart Inventory yang menyediakan layanan prediksi machine learning: "
+            "sales forecasting.\n\n"
             "Setiap model dimuat dari artefaknya sendiri di ``API/artifacts/<model_id>/<versi>`` dan "
             "dapat gagal dimuat tanpa menghentikan aplikasi - periksa ``GET /api/v1/ready``.\n\n"
             "Metrik teknis API disimpan in-memory (hilang saat proses restart) dan dipisahkan dari "
