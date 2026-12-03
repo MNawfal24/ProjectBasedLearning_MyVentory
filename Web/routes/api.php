@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\OutletController;
 use App\Http\Controllers\Api\PredictionController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\PushDeviceController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\TransactionController;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,8 @@ Route::prefix('v1')->name('api.')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+        Route::post('push-devices', [PushDeviceController::class, 'store']);
+        Route::delete('push-devices', [PushDeviceController::class, 'destroy']);
 
         // Read-only surface shared by the mobile app and any future client.
         Route::middleware('abilities:read')->group(function () {

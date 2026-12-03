@@ -31,7 +31,7 @@ staf memakai akun yang dibuat admin dari menu **Akun**.
 | Detail produk | `features/product/presentation/pages/product_detail_page.dart` | Saldo, batas minimum, harga |
 | Prediction | `pages/predictions/prediction_page.dart` | Prediksi permintaan per produk dan grafik 7 hari |
 | Stock-out | `pages/predictions/stockout_page.dart` | Perbandingan stok dengan prediksi dan saran restock |
-| Profile | `pages/profile/profile_page.dart` | Akun yang sedang masuk dan tombol keluar |
+| Profile | `pages/profile/profile_page.dart` | Akun yang sedang masuk, notifikasi, dan pengaturan |
 
 Registrasi mandiri sudah dihapus. Halaman `register_page.dart` tidak ada lagi.
 
@@ -74,6 +74,35 @@ dashboard, outlet, dan prediksi dari API.
 | Ringkasan dashboard | `GET /api/v1/dashboard/summary` |
 | Prediksi permintaan | `GET /api/v1/predictions/demand-forecast` |
 | Prediksi stok | `GET /api/v1/predictions/stock` |
+| Daftar perangkat push | `POST /api/v1/push-devices`, `DELETE /api/v1/push-devices` |
+
+## Push notification stok rendah
+
+Mobile menerima push notification Firebase Cloud Messaging (FCM) saat saldo
+stok turun dari atas ke batas stok. Batas yang dipakai adalah nilai `Low (notif)`
+di pengaturan perangkat atau batas minimum produk dari server (mana yang lebih
+tinggi). Mengubah batas minimum produk hingga melewati saldo saat ini juga
+memicu notifikasi. Saat aplikasi aktif, notifikasi ditampilkan sebagai notifikasi
+sistem; saat aplikasi di latar belakang atau tertutup, Android menampilkannya
+melalui FCM.
+
+Untuk mengaktifkannya:
+
+1. Buat proyek Firebase dan daftarkan aplikasi Android dengan application ID
+   `com.example.myventory`.
+2. Simpan `google-services.json` sebagai `Mobile/android/app/google-services.json`.
+   Gradle hanya mengaktifkan plugin Google Services jika file ini tersedia.
+3. Aktifkan Firebase Cloud Messaging API, buat service account dengan izin
+   mengirim FCM, lalu salin file JSON kredensial secara aman ke container Web,
+   misalnya dengan `docker compose cp <file-kredensial> web:/var/www/html/storage/app/firebase-service-account.json`.
+   Jangan commit file kredensial.
+4. Atur `FCM_PROJECT_ID` pada `.env` root. `FCM_CREDENTIALS` default-nya menunjuk
+   ke lokasi file di atas; ganti nilainya jika memakai lokasi lain.
+5. Jalankan migrasi database, rebuild aplikasi Android, lalu izinkan notifikasi
+   saat diminta aplikasi.
+
+Push hanya dikirim saat saldo melewati batas, agar satu produk tidak mengirim
+ulang notifikasi untuk setiap perubahan stok selama masih di bawah batas.
 
 Prediksi diambil sekali per produk saat halaman prediksi dibuka, lalu disimpan di
 `InventoryStore`. Bila layanan ML belum siap, nilai prediksi menjadi `0` dan

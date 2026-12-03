@@ -64,7 +64,8 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() => _savingThresholds = false);
 
     _lowController.text = widget.settings.lowStockThreshold.toStringAsFixed(0);
-    _safeController.text = widget.settings.safeStockThreshold.toStringAsFixed(0);
+    _safeController.text =
+        widget.settings.safeStockThreshold.toStringAsFixed(0);
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Batas stok berhasil disimpan.')),
@@ -159,7 +160,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                         subtitle: Text(
                           widget.settings.notificationsEnabled
-                              ? 'Peringatan stok rendah ditampilkan'
+                              ? 'Peringatan stok rendah dikirim ke perangkat'
                               : 'Semua notifikasi dimatikan',
                           style: TextStyle(
                             color: context.appTextSecondary,
@@ -231,7 +232,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                               ),
-                              icon: const Icon(Icons.list_alt_rounded, size: 18),
+                              icon:
+                                  const Icon(Icons.list_alt_rounded, size: 18),
                               label: const Text('Lihat Notifikasi'),
                             ),
                           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:myventory/core/app_state.dart';
 import 'package:myventory/core/controllers/auth_controller.dart';
+import 'package:myventory/core/notifications/push_notification_service.dart';
 import 'data/mock_data.dart';
 import 'pages/auth/landing_page.dart';
 import 'pages/dashboard/dashboard_page.dart';
@@ -116,14 +117,27 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    appSettings.addListener(_syncPushNotifications);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         widget.store.load();
+        _syncPushNotifications();
       }
     });
   }
 
+  @override
+  void dispose() {
+    appSettings.removeListener(_syncPushNotifications);
+    super.dispose();
+  }
+
+  void _syncPushNotifications() {
+    PushNotificationService.instance.sync(appSettings);
+  }
+
   Future<void> _handleLogout() async {
+    await PushNotificationService.instance.unregister();
     if (widget.onLogout != null) {
       await widget.onLogout!();
     } else {

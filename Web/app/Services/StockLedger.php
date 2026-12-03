@@ -23,6 +23,10 @@ class StockLedger
         ?string $note = null,
         ?CarbonInterface $occurredAt = null,
     ): StockMovement {
+        $stockBefore = $this->stockRow($outlet, $product);
+        $previousQuantity = (float) $stockBefore->quantity;
+        $previousMinimum = (float) $stockBefore->min_quantity;
+
         $movement = StockMovement::create([
             'outlet_id' => $outlet->id,
             'product_id' => $product->id,
@@ -33,7 +37,12 @@ class StockLedger
             'occurred_at' => $occurredAt ?? now(),
         ]);
 
-        $this->refreshBalance($outlet, $product);
+        $stock = $this->refreshBalance($outlet, $product);
+        app(StockNotificationService::class)->notifyThresholdCrossings(
+            $stock,
+            $previousQuantity,
+            $previousMinimum,
+        );
 
         return $movement;
     }
@@ -41,7 +50,16 @@ class StockLedger
     public function setMinimum(Outlet $outlet, Product $product, float $minimum): Stock
     {
         $stock = $this->stockRow($outlet, $product);
+        $previousQuantity = (float) $stock->quantity;
+        $previousMinimum = (float) $stock->min_quantity;
         $stock->update(['min_quantity' => $minimum]);
+        $stock->refresh();
+
+        app(StockNotificationService::class)->notifyThresholdCrossings(
+            $stock,
+            $previousQuantity,
+            $previousMinimum,
+        );
 
         return $stock;
     }

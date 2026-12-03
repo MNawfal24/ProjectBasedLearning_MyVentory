@@ -56,6 +56,8 @@ services:
       # prediction routes answer 503 while it is down.
       ML_API_URL: http://api:8000/api/v1
       ML_TIMEOUT: "10"
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_CREDENTIALS: ${FCM_CREDENTIALS:-/var/www/html/storage/app/firebase-service-account.json}
     volumes:
       - web-storage:/var/www/html/storage
     ports:
