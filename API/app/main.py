@@ -1,27 +1,29 @@
-"""FastAPI application: middleware, exception handlers and app assembly.
+"""Flask application: middleware, exception handlers and app assembly.
 
-One application serving the three model modules. Startup never fails because of a
+One application serving the model modules. Startup never fails because of a
 missing or broken model artefact: ``/api/v1/ready`` reports what loaded.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import logging
 import time
 import uuid
-from contextlib import asynccontextmanager
+from typing import Any
 
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
+from flask import Flask, Response, jsonify, request
+from flask.json.provider import DefaultJSONProvider
+from flask_cors import CORS
+from pydantic import ValidationError
+from werkzeug.exceptions import HTTPException
 
 from app import routes
 from app.config import settings
 from app.errors import ApiError, request_id_of
 from app.metrics import metrics_store
 from app.model_registry import registry
+from app.openapi import register_docs
 
 logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("myventory.api")
@@ -29,114 +31,112 @@ logger = logging.getLogger("myventory.api")
 REQUEST_ID_HEADER = "X-Request-Id"
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+class ApiJSONProvider(DefaultJSONProvider):
+    """Render dates as ISO 8601 and keep insertion order, like the previous stack."""
+
+    sort_keys = False
+
+    @staticmethod
+    def default(value: Any) -> Any:
+        if isinstance(value, (dt.datetime, dt.date)):
+            return value.isoformat()
+        return DefaultJSONProvider.default(value)
+
+
+def create_app() -> Flask:
+    app = Flask(__name__)
+    app.json = ApiJSONProvider(app)
+
+    CORS(
+        app,
+        resources={r"/*": {"origins": "*"}},
+        methods=["GET", "POST", "OPTIONS"],
+        allow_headers="*",
+        expose_headers=[REQUEST_ID_HEADER],
+        supports_credentials=False,
+    )
+
     registry.load_all()
     logger.info("API siap: %d/%d model dimuat", len(registry.loaded_ids()), len(registry.statuses()))
-    yield
 
+    @app.before_request
+    def request_context() -> None:
+        from flask import g
 
-def create_app() -> FastAPI:
-    app = FastAPI(
-        title=settings.api_title,
-        version=settings.api_version,
-        description=(
-            "REST API Smart Inventory yang menyediakan tiga layanan prediksi machine learning: "
-            "sales forecasting, demand forecasting, dan product segmentation.\n\n"
-            "Setiap model dimuat dari artefaknya sendiri di ``API/artifacts/<model_id>/<versi>`` dan "
-            "dapat gagal dimuat tanpa menghentikan aplikasi - periksa ``GET /api/v1/ready``.\n\n"
-            "Metrik teknis API disimpan in-memory (hilang saat proses restart) dan dipisahkan dari "
-            "metrik kualitas model yang berasal dari data uji saat pelatihan."
-        ),
-        lifespan=lifespan,
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
-    )
+        g.request_id = request.headers.get(REQUEST_ID_HEADER) or uuid.uuid4().hex
+        g.started = time.perf_counter()
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["*"],
-        expose_headers=[REQUEST_ID_HEADER],
-    )
+    @app.after_request
+    def finish_request(response: Response) -> Response:
+        from flask import g
 
-    @app.middleware("http")
-    async def request_context(request: Request, call_next):
-        request_id = request.headers.get(REQUEST_ID_HEADER) or uuid.uuid4().hex
-        request.state.request_id = request_id
-        started = time.perf_counter()
-        try:
-            response = await call_next(request)
-        except Exception:  # noqa: BLE001 - converted to a 500 response by the handler below
+        request_id = getattr(g, "request_id", None)
+        if request_id:
+            response.headers[REQUEST_ID_HEADER] = request_id
+        started = getattr(g, "started", None)
+        if started is not None:
             metrics_store.record_request(
-                endpoint=_endpoint_label(request),
+                endpoint=_endpoint_label(),
                 latency_ms=(time.perf_counter() - started) * 1000,
-                status_code=500,
+                status_code=response.status_code,
             )
-            raise
-        response.headers[REQUEST_ID_HEADER] = request_id
-        metrics_store.record_request(
-            endpoint=_endpoint_label(request),
-            latency_ms=(time.perf_counter() - started) * 1000,
-            status_code=response.status_code,
-        )
         return response
 
     register_exception_handlers(app)
-    app.include_router(routes.router, prefix=settings.api_prefix)
+    app.register_blueprint(routes.router, url_prefix=settings.api_prefix)
+    register_docs(app)
 
-    @app.get("/", include_in_schema=False)
-    def root() -> dict:
-        return {
-            "service": settings.api_title,
-            "api_version": settings.api_version,
-            "docs": "/docs",
-            "api_prefix": settings.api_prefix,
-            "ready": f"{settings.api_prefix}/ready",
-        }
+    @app.get("/")
+    def root() -> Any:
+        return jsonify(
+            {
+                "service": settings.api_title,
+                "api_version": settings.api_version,
+                "docs": "/docs",
+                "api_prefix": settings.api_prefix,
+                "ready": f"{settings.api_prefix}/ready",
+            }
+        )
 
     return app
 
 
-def _endpoint_label(request: Request) -> str:
+def _endpoint_label() -> str:
     """Route template for the metric label, falling back to the raw path."""
-    route = request.scope.get("route")
-    return getattr(route, "path", None) or request.url.path
+    rule = request.url_rule
+    return rule.rule if rule is not None else request.path
 
 
-def register_exception_handlers(app: FastAPI) -> None:
-    @app.exception_handler(ApiError)
-    async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
-        return JSONResponse(status_code=exc.status_code, content=_error_body(request, exc.code, exc.message, exc.details))
+def register_exception_handlers(app: Flask) -> None:
+    @app.errorhandler(ApiError)
+    def api_error_handler(exc: ApiError) -> Any:
+        return jsonify(_error_body(exc.code, exc.message, exc.details)), exc.status_code
 
-    @app.exception_handler(RequestValidationError)
-    async def validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    @app.errorhandler(ValidationError)
+    def validation_handler(exc: ValidationError) -> Any:
         details = {
             "errors": [
                 {
-                    "field": ".".join(str(part) for part in error["loc"][1:]) or "body",
+                    "field": ".".join(str(part) for part in error["loc"]) or "body",
                     "message": error["msg"],
                     "type": error["type"],
                 }
                 for error in exc.errors()
             ]
         }
-        return JSONResponse(status_code=422, content=_error_body(request, "validation_error", "Input request tidak valid", details))
+        return jsonify(_error_body("validation_error", "Input request tidak valid", details)), 422
 
-    @app.exception_handler(StarletteHTTPException)
-    async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-        return JSONResponse(status_code=exc.status_code, content=_error_body(request, "http_error", str(exc.detail), {}))
+    @app.errorhandler(HTTPException)
+    def http_error_handler(exc: HTTPException) -> Any:
+        return jsonify(_error_body("http_error", str(exc.description), {})), exc.code or 500
 
-    @app.exception_handler(Exception)
-    async def unhandled_handler(request: Request, exc: Exception) -> JSONResponse:
-        logger.exception("unhandled error pada %s", request.url.path)
-        return JSONResponse(status_code=500, content=_error_body(request, "internal_error", "Terjadi kesalahan internal", {}))
+    @app.errorhandler(Exception)
+    def unhandled_handler(exc: Exception) -> Any:
+        logger.exception("unhandled error pada %s", request.path)
+        return jsonify(_error_body("internal_error", "Terjadi kesalahan internal", {})), 500
 
 
-def _error_body(request: Request, code: str, message: str, details: dict) -> dict:
+def _error_body(code: str, message: str, details: dict) -> dict:
     return {
         "request_id": request_id_of(request),
         "error": {"code": code, "message": message, "details": details},

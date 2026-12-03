@@ -91,7 +91,7 @@ ML/data/Transactions.csv
       │
       ├──> impor ke PostgreSQL ──────────> dashboard web
       │
-      └──> notebook ──> artefak ──> API FastAPI ──> Laravel ──> mobile
+      └──> notebook ──> artefak ──> API Flask ──> backend ──> mobile
 
 ML/data/Stock.csv + ItemMaster.csv
       │
@@ -107,7 +107,7 @@ ML/data/Stock.csv + ItemMaster.csv
   saldo stok di dashboard adalah keadaan simulasi pada tanggal terakhir berkas
   (2025-09-30), bukan stok fisik hari ini.
 - `ML/artifacts/` **tidak ada** di repo, dan folder pelatihan juga tidak ada.
-  Akibatnya FastAPI melaporkan kelima model `unavailable` dan endpoint prediksi
+  Akibatnya API melaporkan kelima model `unavailable` dan endpoint prediksi
   menjawab `503`; bagian lain aplikasi tetap berjalan.
 - `ML/README.md` masih kosong.
 

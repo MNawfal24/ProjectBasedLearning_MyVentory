@@ -14,7 +14,7 @@ def test_model_ids_match_contract():
 def test_health_is_ok_and_carries_request_id(client):
     response = client.get("/api/v1/health")
     assert response.status_code == 200
-    body = response.json()
+    body = response.get_json()
     assert body["status"] == "ok"
     assert body["request_id"] == response.headers["X-Request-Id"]
     assert body["api_version"]
@@ -23,13 +23,13 @@ def test_health_is_ok_and_carries_request_id(client):
 def test_health_echoes_incoming_request_id(client):
     response = client.get("/api/v1/health", headers={"X-Request-Id": "trace-123"})
     assert response.headers["X-Request-Id"] == "trace-123"
-    assert response.json()["request_id"] == "trace-123"
+    assert response.get_json()["request_id"] == "trace-123"
 
 
 def test_ready_lists_all_three_models_with_status(client):
     response = client.get("/api/v1/ready")
     assert response.status_code in (200, 503)
-    body = response.json()
+    body = response.get_json()
     assert {item["model_id"] for item in body["models"]} == EXPECTED_MODELS
     for item in body["models"]:
         assert item["status"] in ("ready", "unavailable")
@@ -41,7 +41,7 @@ def test_ready_lists_all_three_models_with_status(client):
 
 
 def test_ready_reports_loaded_models_and_status_code_matches(client):
-    body = client.get("/api/v1/ready").json()
+    body = client.get("/api/v1/ready").get_json()
     ready = [item["model_id"] for item in body["models"] if item["status"] == "ready"]
     assert body["ready_models"] == ready
     expected_status = 200 if ready else 503
@@ -51,7 +51,7 @@ def test_ready_reports_loaded_models_and_status_code_matches(client):
 def test_models_endpoint_lists_status_and_quality(client):
     response = client.get("/api/v1/models")
     assert response.status_code == 200
-    body = response.json()
+    body = response.get_json()
     assert body["total_models"] == 3
     assert body["ready_models"] == len([m for m in body["models"] if m["status"] == "ready"])
     for entry in body["models"]:
@@ -61,7 +61,7 @@ def test_models_endpoint_lists_status_and_quality(client):
 def test_model_info_returns_identity_features_and_metrics(client):
     response = client.get("/api/v1/models/sales_forecast")
     assert response.status_code == 200
-    body = response.json()
+    body = response.get_json()
     assert body["model_id"] == "sales_forecast"
     assert body["model_version"]
     assert body["features"]
@@ -73,14 +73,14 @@ def test_model_info_returns_identity_features_and_metrics(client):
 def test_unknown_model_info_returns_404_structured_error(client):
     response = client.get("/api/v1/models/does_not_exist")
     assert response.status_code == 404
-    body = response.json()
+    body = response.get_json()
     assert body["error"]["code"] == "unknown_model"
     assert body["request_id"] == response.headers["X-Request-Id"]
     assert "sales_forecast" in body["error"]["details"]["known_models"]
 
 
 def test_openapi_documents_every_prediction_endpoint(client):
-    schema = client.get("/openapi.json").json()
+    schema = client.get("/openapi.json").get_json()
     paths = schema["paths"]
     for path in (
         "/api/v1/sales-forecast",

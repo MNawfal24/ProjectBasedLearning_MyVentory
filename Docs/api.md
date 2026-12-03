@@ -1,10 +1,10 @@
-# API — layanan prediksi FastAPI
+# API — layanan prediksi Flask
 
-Folder ini berisi satu aplikasi FastAPI yang melayani lima model machine learning.
+Folder ini berisi satu aplikasi Flask yang melayani lima model machine learning.
 Perannya sempit dan sengaja dibuat begitu: menerima angka, menjalankan model,
 mengembalikan hasil. Tidak ada database, tidak ada login, tidak ada data pengguna.
 
-Stack: Python 3.12, FastAPI, scikit-learn, pandas, joblib.
+Stack: Python 3.12, Flask, scikit-learn, pandas, joblib.
 
 ## Kenapa tanpa database dan tanpa autentikasi
 
@@ -12,9 +12,9 @@ Layanan ini tidak menyimpan apa pun. Semua data yang dibutuhkan model datang dar
 artefak hasil pelatihan, dan konteks outlet/produk dikirim pada request. Karena
 tidak menyimpan data dan tidak punya akun, layanan ini tidak perlu autentikasi
 sendiri. Konsekuensinya: **jangan diekspos ke internet**. Yang memanggil hanya
-Laravel lewat jaringan Docker internal `http://api:8000`.
+backend lewat jaringan Docker internal `http://api:8000`.
 
-Aplikasi mobile tidak pernah memanggil FastAPI langsung. Laravel yang meneruskan
+Aplikasi mobile tidak pernah memanggil API langsung. backend yang meneruskan
 permintaan lewat `/api/v1/predictions/*` sehingga token staf tetap satu pintu.
 
 ## Lima model
@@ -116,7 +116,7 @@ docker compose --profile api up -d
 # tanpa Docker
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r API/requirements.txt
-cd API && uvicorn app.main:app --host 0.0.0.0 --port 8000
+cd API && flask --app app.main:app run --host 0.0.0.0 --port 8000
 ```
 
 Swagger tersedia di `http://localhost:8000/docs`.
@@ -130,6 +130,6 @@ Swagger tersedia di `http://localhost:8000/docs`.
 ## Kondisi saat ini
 
 `ML/artifacts/` tidak ada di repo. Tanpa artefak, `/ready` mengembalikan `503`,
-`/models` menandai kelima model `unavailable`, dan Laravel meneruskan hasilnya
+`/models` menandai kelima model `unavailable`, dan backend meneruskan hasilnya
 sebagai `503` pada endpoint prediksi. Untuk mengaktifkan prediksi, artefak harus
 dihasilkan lebih dulu — lihat [ml.md](ml.md).

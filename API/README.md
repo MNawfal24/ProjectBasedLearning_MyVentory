@@ -1,6 +1,6 @@
 # MyVentory Smart Inventory API
 
-REST API FastAPI yang melayani tiga model machine learning Smart Inventory:
+REST API Flask yang melayani tiga model machine learning Smart Inventory:
 sales forecasting, demand forecasting, dan product segmentation. Setiap model
 punya skema validasi, preprocessing, inference, dan versi sendiri, serta dapat
 gagal dimuat tanpa menghentikan aplikasi.
@@ -23,8 +23,9 @@ curl http://localhost:8000/api/v1/health
 
 Swagger UI ada di `http://localhost:8000/docs` (ReDoc: `/redoc`, OpenAPI:
 `/openapi.json`). Image berbasis `python:3.12-slim`, berjalan sebagai user
-non-root `myventory` (uid 10001), dan memuat `API/app`, `API/tests`, serta
-`API/artifacts`. Konfigurasi diberikan lewat environment variable:
+non-root `myventory` (uid 10001), memuat `API/app`, `API/tests`, serta
+`API/artifacts`, dan dijalankan dengan gunicorn 1 worker agar metrik in-memory
+tetap berada dalam satu proses. Konfigurasi diberikan lewat environment variable:
 
 | Variabel | Default | Keterangan |
 |---|---|---|
@@ -37,7 +38,7 @@ non-root `myventory` (uid 10001), dan memuat `API/app`, `API/tests`, serta
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r API/requirements.txt
-cd API && uvicorn app.main:app --host 0.0.0.0 --port 8000
+cd API && flask --app app.main:app run --host 0.0.0.0 --port 8000
 ```
 
 ## Endpoint
@@ -148,6 +149,7 @@ aktual dari `ML/data/Transactions.csv`.
 API/
 |-- app/
 |   |-- main.py             # factory aplikasi, middleware request-id, error handler
+|   |-- openapi.py          # dokumen OpenAPI + halaman Swagger/ReDoc
 |   |-- config.py           # settings dari environment (prefix MYVENTORY_)
 |   |-- errors.py           # ApiError + subclass, helper request id
 |   |-- metrics.py          # penyimpanan metrik in-memory

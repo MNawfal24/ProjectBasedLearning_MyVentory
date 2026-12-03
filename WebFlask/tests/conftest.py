@@ -1,0 +1,79 @@
+from datetime import datetime
+
+import pytest
+from passlib.hash import bcrypt
+
+from app import create_app
+from app.config import Config
+from app.extensions import db
+from app.models import Outlet, Product, Stock, User
+
+
+class TestConfig(Config):
+    RATELIMIT_ENABLED = False
+
+
+@pytest.fixture(scope="session")
+def app():
+    application = create_app(TestConfig)
+    with application.app_context():
+        db.drop_all()
+        db.create_all()
+        now = datetime.utcnow()
+        outlet = Outlet(code="SHOP001", name="SHOP001", created_at=now, updated_at=now)
+        product = Product(
+            sku="P001",
+            name="Test Coffee",
+            unit="pcs",
+            sell_price=10000,
+            buy_price=7000,
+            is_active=True,
+            created_at=now,
+            updated_at=now,
+        )
+        db.session.add_all(
+            [
+                outlet,
+                product,
+                User(
+                    name="Admin",
+                    email="admin@myventory.com",
+                    password=bcrypt.using(rounds=4).hash("admin123"),
+                    role=User.ROLE_ADMIN,
+                    created_at=now,
+                    updated_at=now,
+                ),
+                User(
+                    name="Mobile",
+                    email="mobile@myventory.com",
+                    password=bcrypt.using(rounds=4).hash("mobile123"),
+                    role=User.ROLE_USER,
+                    created_at=now,
+                    updated_at=now,
+                ),
+            ]
+        )
+        db.session.flush()
+        db.session.add(Stock(outlet_id=outlet.id, product_id=product.id, quantity=10, min_quantity=3))
+        db.session.commit()
+    yield application
+
+
+@pytest.fixture()
+def client(app):
+    return app.test_client()
+
+
+def csrf_token(client, base_url="http://localhost:8080"):
+    response = client.get("/web-api/session", base_url=base_url)
+    return response.get_json()["csrf_token"]
+
+
+def login(client, email="admin@myventory.com", password="admin123", base_url="http://localhost:8080"):
+    token = csrf_token(client, base_url)
+    return client.post(
+        "/web-api/login",
+        json={"email": email, "password": password},
+        headers={"X-CSRFToken": token},
+        base_url=base_url,
+    )
