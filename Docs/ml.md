@@ -91,7 +91,7 @@ ML/data/Transactions.csv
       │
       ├──> impor ke PostgreSQL ──────────> dashboard web
       │
-      └──> notebook ──> artefak ──> API Flask ──> Laravel ──> mobile
+      └──> notebook ──> artefak ──> API Flask ──> backend ──> mobile
 
 ML/data/Stock.csv + ItemMaster.csv
       │

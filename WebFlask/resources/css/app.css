@@ -1,0 +1,261 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../js/**/*.vue';
+@source '../js/**/*.js';
+
+/* Poppins is self-hosted (SIL OFL) so the build and the page need no font CDN. */
+@font-face {
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/poppins-400.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/poppins-500.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/poppins-600.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/poppins-700.woff2') format('woff2');
+}
+
+@theme {
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+
+    --color-canvas: #f1f4f9;
+    --color-surface: #ffffff;
+    --color-surface-2: #f8fafc;
+    --color-line: #e2e8f2;
+    --color-line-strong: #cbd5e3;
+    --color-ink: #0f1b3d;
+    --color-muted: #5b6474;
+    --color-primary: #1f4dff;
+    --color-primary-soft: #e8edff;
+    --color-accent: #f4b740;
+    --color-accent-soft: #fff5d9;
+    --color-danger: #b91c1c;
+    --color-danger-soft: #fee2e2;
+    /* Solid action colour stays the same in both themes so white label text keeps its contrast. */
+    --color-brand: #1f4dff;
+    --color-brand-ink: #ffffff;
+
+    /* Panels sit one radius step above controls, so a surface and a control never
+       read as the same kind of object. */
+    --radius-panel: 0.875rem;
+
+    /* One type ramp. Poppins is wide, so dense text steps down to 13px while
+       headings keep their own size; nothing here is a display face. */
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
+    --text-body: 0.8125rem;
+    --text-body--line-height: 1.375rem;
+    --text-metric: 1.375rem;
+    --text-metric--line-height: 1.75rem;
+    --text-display: 1.625rem;
+    --text-display--line-height: 2rem;
+
+    /* The only elevation in the app: the toast, which floats above the page. */
+    --shadow-raised: 0 1px 2px rgb(17 24 39 / 0.04), 0 16px 32px -24px rgb(17 24 39 / 0.45);
+}
+
+.dark {
+    --color-canvas: #0f1b3d;
+    --color-surface: #17254d;
+    --color-surface-2: #20315f;
+    --color-line: #344675;
+    --color-line-strong: #506399;
+    --color-ink: #ffffff;
+    --color-muted: #c1cbea;
+    --color-primary: #86a1ff;
+    --color-primary-soft: #263b7a;
+    --color-accent: #f4b740;
+    --color-accent-soft: #5a431b;
+    --color-danger: #ff8a8a;
+    --color-danger-soft: #34191c;
+}
+
+@utility numeric {
+    font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+    }
+
+    .dark {
+        color-scheme: dark;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+
+    /* Every control states that it can be used; disabled ones state the opposite. */
+    a[href],
+    button,
+    summary,
+    select,
+    label[for],
+    input[type='checkbox'],
+    input[type='radio'],
+    [role='button'],
+    [role='tab'] {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
+    ::selection {
+        background-color: var(--color-primary-soft);
+        color: var(--color-ink);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    /* Surfaces. A panel is a border, never a shadow: the page has one ground plane. */
+    .panel {
+        @apply rounded-panel border border-line bg-surface;
+    }
+
+    .panel-head {
+        @apply flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4;
+    }
+
+    .panel-title {
+        @apply text-body font-semibold text-ink;
+    }
+
+    .panel-hint {
+        @apply mt-1 text-xs leading-relaxed text-muted;
+    }
+
+    .panel-body {
+        @apply px-5 py-4;
+    }
+
+    /* Page opening. One heading, one sentence of context, actions on the same line. */
+    .page-head {
+        @apply flex flex-wrap items-end justify-between gap-4;
+    }
+
+    .page-title {
+        @apply text-display font-semibold tracking-tight text-ink;
+    }
+
+    .page-sub {
+        @apply mt-1.5 text-body text-muted;
+    }
+
+    .page-meta {
+        @apply mt-1 text-2xs text-muted;
+    }
+
+    /* KPI strip: one instrument divided by hairlines, never four separate cards.
+       The 1px gaps are the dividers, so they hold at any column count. */
+    .strip {
+        @apply grid gap-px overflow-hidden rounded-panel border border-line bg-line;
+    }
+
+    .strip-cell {
+        @apply flex flex-col gap-1.5 bg-surface px-5 py-4;
+    }
+
+    .strip-label {
+        @apply text-2xs font-medium text-muted;
+    }
+
+    .strip-value {
+        @apply numeric text-metric font-semibold tracking-tight text-ink;
+    }
+
+    /* Inline text links keep their visual size but carry a 44px hit area, which is
+       what a thumb actually needs on the panels where they sit. */
+    .link-inline {
+        @apply -my-3 inline-flex min-h-11 items-center font-medium text-primary hover:underline;
+    }
+
+    /* Segmented control for period switching: a range picker, not four buttons. */
+    .seg {
+        @apply inline-flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5;
+    }
+
+    /* 44px on touch screens, one step tighter with a pointer, so every control
+       clears the minimum tap target without making the desktop chrome heavy. */
+    .seg-item {
+        @apply inline-flex h-11 items-center rounded-md px-3 text-body font-medium text-muted transition-colors hover:text-ink sm:h-8 sm:px-2.5 sm:text-xs;
+    }
+
+    .seg-item-active {
+        @apply bg-primary-soft text-primary;
+    }
+
+    .field {
+        @apply h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-body text-ink transition-colors sm:h-9 placeholder:text-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none;
+    }
+
+    .btn {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-3.5 py-2 text-body sm:min-h-9 font-medium text-brand-ink transition-opacity hover:opacity-90 disabled:opacity-60;
+    }
+
+    .btn-quiet {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-body sm:min-h-9 font-medium text-ink transition-colors hover:bg-surface-2;
+    }
+
+    .chip {
+        @apply rounded-lg px-3 py-1.5 text-body transition-colors;
+    }
+
+    .chip-active {
+        @apply bg-primary-soft font-semibold text-primary;
+    }
+
+    .chip-idle {
+        @apply text-muted hover:bg-surface-2 hover:text-ink;
+    }
+
+    /* Ledger tables: the header is a label row, rows are hairline separated. */
+    .table-head-row {
+        @apply border-b border-line-strong bg-surface-2;
+    }
+
+    .th {
+        @apply h-10 px-4 text-left text-2xs font-medium text-muted;
+    }
+
+    .td {
+        @apply px-4 py-3 text-body text-ink;
+    }
+}

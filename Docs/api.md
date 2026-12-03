@@ -12,9 +12,9 @@ Layanan ini tidak menyimpan apa pun. Semua data yang dibutuhkan model datang dar
 artefak hasil pelatihan, dan konteks outlet/produk dikirim pada request. Karena
 tidak menyimpan data dan tidak punya akun, layanan ini tidak perlu autentikasi
 sendiri. Konsekuensinya: **jangan diekspos ke internet**. Yang memanggil hanya
-Laravel lewat jaringan Docker internal `http://api:8000`.
+backend lewat jaringan Docker internal `http://api:8000`.
 
-Aplikasi mobile tidak pernah memanggil API langsung. Laravel yang meneruskan
+Aplikasi mobile tidak pernah memanggil API langsung. backend yang meneruskan
 permintaan lewat `/api/v1/predictions/*` sehingga token staf tetap satu pintu.
 
 ## Lima model
@@ -130,6 +130,6 @@ Swagger tersedia di `http://localhost:8000/docs`.
 ## Kondisi saat ini
 
 `ML/artifacts/` tidak ada di repo. Tanpa artefak, `/ready` mengembalikan `503`,
-`/models` menandai kelima model `unavailable`, dan Laravel meneruskan hasilnya
+`/models` menandai kelima model `unavailable`, dan backend meneruskan hasilnya
 sebagai `503` pada endpoint prediksi. Untuk mengaktifkan prediksi, artefak harus
 dihasilkan lebih dulu — lihat [ml.md](ml.md).

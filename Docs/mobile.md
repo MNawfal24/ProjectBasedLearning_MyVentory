@@ -82,7 +82,7 @@ halaman lain tetap berjalan.
 ## Base URL
 
 Default `http://10.0.2.2:8080/api/v1`, yaitu alamat host dari dalam emulator
-Android pada port Laravel. Ubah saat build:
+Android pada port backend. Ubah saat build:
 
 ```bash
 # emulator
