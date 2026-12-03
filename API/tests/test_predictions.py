@@ -14,7 +14,7 @@ VALID_SEGMENTATION = {"products": ["Chocolate (Gedhe)"]}
 
 
 def require_ready(client, model_id: str) -> None:
-    if model_id not in client.get("/api/v1/ready").get_json()["ready_models"]:
+    if model_id not in client.get("/api/v1/ready").json()["ready_models"]:
         pytest.skip(f"model {model_id} tidak tersedia pada artefak")
 
 
@@ -31,7 +31,7 @@ def test_response_envelope_is_consistent(client, path, payload, model_id):
     require_ready(client, model_id)
     response = client.post(path, json=payload)
     assert response.status_code == 200, response.text
-    body = response.get_json()
+    body = response.json()
     assert body["model_id"] == model_id
     assert body["model_version"]
     assert body["task"]
@@ -60,7 +60,7 @@ def test_response_envelope_is_consistent(client, path, payload, model_id):
 def test_invalid_request_is_rejected_with_422_and_structured_body(client, path, payload):
     response = client.post(path, json=payload)
     assert response.status_code == 422, response.text
-    body = response.get_json()
+    body = response.json()
     assert body["error"]["code"] == "validation_error"
     assert body["error"]["details"]["errors"]
     assert body["request_id"] == response.headers["X-Request-Id"]
@@ -78,20 +78,20 @@ def test_semantically_invalid_input_returns_422_invalid_input(client, path, payl
     require_ready(client, model_id)
     response = client.post(path, json=payload)
     assert response.status_code == 422, response.text
-    assert response.get_json()["error"]["code"] == "invalid_input"
+    assert response.json()["error"]["code"] == "invalid_input"
 
 
 def test_unknown_evaluate_model_returns_404(client):
     response = client.post("/api/v1/models/nope/evaluate", json={"actuals": []})
     assert response.status_code == 404
-    assert response.get_json()["error"]["code"] == "unknown_model"
+    assert response.json()["error"]["code"] == "unknown_model"
 
 
 def test_evaluate_with_wrong_body_contract_returns_422(client):
     require_ready(client, "sales_forecast")
     response = client.post("/api/v1/models/sales_forecast/evaluate", json={"actuals": [{"date": "2025-09-01", "outlet": "SHOP001", "qty": 3}]})
     assert response.status_code == 422
-    assert response.get_json()["error"]["code"] in ("invalid_input", "validation_error")
+    assert response.json()["error"]["code"] in ("invalid_input", "validation_error")
 
 
 def test_evaluate_without_usable_rows_reports_422_not_fake_metrics(client):
@@ -101,7 +101,7 @@ def test_evaluate_without_usable_rows_reports_422_not_fake_metrics(client):
         json={"actuals": [{"date": "2020-01-01", "outlet": "SHOP001", "net_sales": 1000}]},
     )
     assert response.status_code == 422
-    body = response.get_json()
+    body = response.json()
     assert body["error"]["code"] == "invalid_input"
     assert "metrics" not in body
 
@@ -109,4 +109,4 @@ def test_evaluate_without_usable_rows_reports_422_not_fake_metrics(client):
 def test_unknown_route_returns_structured_404(client):
     response = client.get("/api/v1/tidak-ada")
     assert response.status_code == 404
-    assert response.get_json()["error"]["code"] == "http_error"
+    assert response.json()["error"]["code"] == "http_error"

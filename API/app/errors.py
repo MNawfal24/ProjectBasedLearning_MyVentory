@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from flask import g
+from fastapi import Request
 
 
-def request_id_of(request: object | None = None) -> str:
+def request_id_of(request: Request) -> str:
     """Request id stamped by the middleware; shared by response and error bodies."""
-    return getattr(g, "request_id", "-")
+    return getattr(request.state, "request_id", "-")
 
 
 class ApiError(Exception):
@@ -60,10 +60,3 @@ class ArtifactError(ApiError):
 class EvaluationNotSupportedError(ApiError):
     status_code = 422
     code = "evaluation_not_supported"
-
-
-class BodyParseError(ApiError):
-    """Body that could not be decoded as a JSON object, mirroring the old 422 shape."""
-
-    status_code = 422
-    code = "validation_error"

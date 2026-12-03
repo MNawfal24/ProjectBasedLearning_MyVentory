@@ -3,63 +3,75 @@
 Folder ini berisi semua yang dibutuhkan untuk menyalakan MyVentory dengan Docker
 Compose, plus skrip verifikasi antarmuka.
 
-## Tiga service
+## Empat service
 
 Didefinisikan di `docker-compose.yml` di root repo.
 
 | Service | Image | Port | Kapan jalan |
 |---|---|---|---|
 | `db` | `postgres:16-alpine` | 5432 | selalu |
-| `web` | `Docker/webflask/Dockerfile` | 8080 | selalu |
-| `api` | `API/Dockerfile` | internal saja | selalu |
-| `test` | `Docker/webflask/Dockerfile` | - | profil `test`, sekali jalan |
+| `web` | `Docker/web/Dockerfile` (target `runtime`) | 8080 | selalu |
+| `api` | `API/Dockerfile` | hanya internal | profil `api` |
+| `test` | `Docker/web/Dockerfile` (target `testing`) | - | profil `test`, sekali jalan |
 
 `db` punya healthcheck dan `start_period` 30 detik karena pemulihan setelah crash
 pada volume besar bisa memakan beberapa detik. `web` menunggu `db` sehat sebelum
-start, jadi tidak ada pembuatan skema yang gagal karena database belum siap.
+start, jadi tidak ada migrasi yang gagal karena database belum siap.
 
 ## Isi folder
 
 ```
 Docker/
 ├── db/init-test-database.sql   membuat database myventory_test sekali, saat volume kosong
-├── webflask/
-│   ├── Dockerfile              dua stage: aset frontend, lalu runtime Python
-│   └── entrypoint.sh           tunggu DB, seed, lalu jalankan gunicorn
+├── web/
+│   ├── Dockerfile              tiga stage: assets, runtime, testing
+│   ├── entrypoint.sh           tunggu DB, migrasi, seed, cache config/route
+│   └── apache.conf            document root ke public/, rewrite aktif
 └── verify/
     └── click_through.py        uji klik-tembus dashboard dengan Playwright
 ```
 
 ## Alur start container web
 
-`Docker/webflask/entrypoint.sh` menjalankan urutan berikut:
+`Docker/web/entrypoint.sh` menjalankan urutan berikut:
 
-1. Menunggu PostgreSQL menerima koneksi.
-2. Membuat skema database bila belum ada.
-3. Mengimpor `ML/data/Transactions.csv` bila `MYVENTORY_SEED=true` dan tabel
-   transaksi masih kosong.
-4. Menyerahkan proses ke gunicorn di port 8000.
+1. Membuat ulang struktur `storage/` karena volume bernama mulai kosong.
+2. Menyiapkan `APP_KEY`. Bila tidak diberikan lewat environment, kunci dibuat
+   sekali dan disimpan di `storage/app/app.key`, sehingga restart tidak membatalkan
+   sesi dan cookie.
+3. Menunggu PostgreSQL menerima koneksi.
+4. `php artisan migrate --force`.
+5. `php artisan db:seed --force` bila `MYVENTORY_SEED=true`.
+6. `config:cache` dan `route:cache`, lalu menyerahkan proses ke Apache.
 
-Seeder melewati impor pada boot berikutnya, jadi restart tidak menggandakan data.
+Seeder mengimpor `ML/data/Transactions.csv` bila tabel transaksi masih kosong,
+jadi boot kedua tidak mengimpor ulang.
 
 ## Stage Dockerfile web
 
 | Stage | Isi | Dipakai |
 |---|---|---|
-| `assets` | Node 22, `npm ci`, `npm run build` | hasilnya disalin ke runtime |
-| `runtime` | Python 3.12, dependensi, kode aplikasi, aset hasil build | service `web` |
+| `assets` | Node 22, `npm ci`, `npm run build` | hasilnya disalin ke stage lain |
+| `base` | PHP 8.4 + Apache, ekstensi `pdo_pgsql`, `opcache` | dasar dua stage berikut |
+| `runtime` | `composer install --no-dev`, kode aplikasi, aset hasil build | service `web` |
+| `testing` | sama tetapi dengan dependensi dev | service `test` |
 
-Container berjalan sebagai pengguna non-root.
+Stage `assets` dipisah agar mengubah kode PHP tidak membangun ulang aset Vue.
+Karena Docker memilih stage terakhir bila `target` tidak disebut, compose menulis
+`target: runtime` secara eksplisit.
 
 ## Volume dan jaringan
 
 | Nama | Isi |
 |---|---|
 | `db-data` | data PostgreSQL; `down -v` menghapusnya |
+| `web-storage` | `storage/` Laravel, termasuk `app.key` |
 
 `api` hanya dapat dijangkau `web` lewat nama layanan `api:8000` di jaringan
-internal Compose. Port-nya tidak dipublikasikan supaya layanan tanpa autentikasi
-itu tidak terbuka dari luar.
+internal Compose. Port tidak dipublikasikan supaya layanan tanpa autentikasi itu
+tidak terbuka dari luar. Pada `docker-compose.yml` saat ini `api` masih memakai
+`ports`, jadi bila tidak sedang dipakai untuk debugging sebaiknya dihapus atau
+diganti `expose`.
 
 ## Konfigurasi
 
@@ -68,13 +80,15 @@ Semua variabel punya nilai default di compose, jadi `.env` opsional.
 | Variabel | Default | Keterangan |
 |---|---|---|
 | `WEB_PORT` | `8080` | port dashboard di host |
+| `API_PORT` | `8000` | port FastAPI di host |
 | `DB_DATABASE` | `myventory` | nama database |
 | `DB_USERNAME`, `DB_PASSWORD` | `myventory` | kredensial |
 | `DB_PORT_FORWARD` | `5432` | port PostgreSQL di host |
-| `SECRET_KEY` | `dev-myventory-change-me` | ganti sebelum deploy |
+| `APP_URL` | `http://localhost:8080` | ubah saat memakai ngrok |
+| `APP_KEY` | kosong | dibuat otomatis bila kosong |
 | `MYVENTORY_SEED` | `true` | impor CSV saat boot pertama |
 
-`web` menerima `ML_API_URL` dan `ML_TIMEOUT` untuk memanggil API.
+`web` menerima `ML_API_URL` dan `ML_TIMEOUT` untuk memanggil FastAPI.
 
 ## Perintah
 
@@ -83,7 +97,8 @@ docker compose up -d --build          # nyalakan semua
 docker compose down                   # hentikan
 docker compose down -v                # hentikan dan hapus data
 
-docker compose --profile test run --rm test     # jalankan tes
+docker compose --profile test run --rm test     # tes PHP
+docker compose --profile api up -d              # nyalakan layanan ML
 ```
 
 ## Verifikasi antarmuka

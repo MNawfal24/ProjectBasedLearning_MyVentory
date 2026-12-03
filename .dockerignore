@@ -26,15 +26,19 @@ ML/README.md
 # The Flutter app is not part of either image.
 Mobile
 
-# Flask dashboard build inputs and local state.
-WebFlask/node_modules
-WebFlask/static/dist
-WebFlask/.venv
-WebFlask/venv
-WebFlask/.env
+# Web build inputs and local state; vendor and assets are produced inside the build.
+Web/node_modules
+Web/vendor
+Web/public/build
+Web/public/hot
+Web/storage/logs
+Web/storage/framework
+Web/storage/app
+Web/database/database.sqlite
+Web/.phpunit.result.cache
 
 README.md
-Docs
+docs
 
 # macOS / editor noise
 **/.idea

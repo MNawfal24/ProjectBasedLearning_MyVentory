@@ -2,8 +2,8 @@
 
 Each model keeps its own request/response contract (``app/schemas.py``); a route
 only wires validation, the registry lookup, the shared response envelope and the
-metrics record. Endpoints are grouped by OpenAPI tag rather than by module,
-because the prediction routes are deliberately uniform.
+metrics record. Endpoints are grouped by Swagger tag rather than by module,
+because the three prediction routes are deliberately uniform.
 """
 
 from __future__ import annotations
@@ -12,22 +12,29 @@ import datetime as dt
 import time
 from typing import Any, Callable
 
-from flask import Blueprint, jsonify, request
-from pydantic import BaseModel, ValidationError
+from fastapi import APIRouter, Depends, Request, Response
 
 from app.config import settings
-from app.errors import ApiError, BodyParseError, InvalidInputError, UnknownModelError, request_id_of
+from app.errors import ApiError, InvalidInputError, UnknownModelError, request_id_of
 from app.metrics import metrics_store
 from app.model_registry import registry
 from app.models.base import ArtifactModel
 from app.schemas import (
+    DemandEvaluationRequest,
+    DemandEvaluationResponse,
+    DemandForecastRequest,
+    DemandForecastResponse,
     SalesEvaluationRequest,
     SalesEvaluationResponse,
     SalesForecastRequest,
     SalesForecastResponse,
+    SegmentationEvaluationRequest,
+    SegmentationEvaluationResponse,
+    SegmentationRequest,
+    SegmentationResponse,
 )
 
-router = Blueprint("api", __name__)
+router = APIRouter()
 
 IN_MEMORY_NOTE = (
     "Metrik teknis disimpan in-memory di proses API dan bersifat sementara: "
@@ -44,36 +51,14 @@ EVALUATION_NOTE = (
     "artefak melalui GET /api/v1/models/{model_id}."
 )
 
-EVALUATION_CONTRACTS: dict[str, type[BaseModel]] = {
+EVALUATION_CONTRACTS: dict[str, type] = {
     "sales_forecast": SalesEvaluationRequest,
+    "demand_forecast": DemandEvaluationRequest,
+    "product_segmentation": SegmentationEvaluationRequest,
 }
 
 
-def _json_body(model_class: type[BaseModel]) -> BaseModel:
-    """Decode and validate the JSON object body against the model contract."""
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        raise BodyParseError(
-            "Input request tidak valid",
-            details={"errors": [{"field": "body", "message": "body harus berupa objek JSON", "type": "json_invalid"}]},
-        )
-    return model_class.model_validate(data)
-
-
-def _serialize(model_class: type[BaseModel], payload: dict) -> Any:
-    """Validate against the response contract, then render JSON exactly like before."""
-    try:
-        body = model_class.model_validate(payload).model_dump(mode="json")
-    except ValidationError as exc:
-        # A broken model result is a server-side fault, not a client input error.
-        raise ApiError(
-            "response tidak sesuai kontrak",
-            details={"errors": [{"field": ".".join(str(part) for part in error["loc"]), "type": error["type"]} for error in exc.errors()]},
-        ) from exc
-    return jsonify(body)
-
-
-def _run(model_id: str, endpoint: str, request: Any, call: Callable[[ArtifactModel], dict], is_inference: bool) -> dict:
+def _run(model_id: str, endpoint: str, request: Request, call: Callable[[ArtifactModel], dict], is_inference: bool) -> dict:
     """Run one model call, record its metrics and add the shared response envelope."""
     started = time.perf_counter()
     model = registry.get(model_id)
@@ -120,24 +105,40 @@ def require_evaluate_model(model_id: str) -> str:
     return model_id
 
 
-@router.get("/health")
-def health() -> Any:
-    return jsonify(
-        {
-            "request_id": request_id_of(request),
-            "status": "ok",
-            "service": settings.api_title,
-            "api_version": settings.api_version,
-            "timestamp": dt.datetime.now(dt.timezone.utc),
-        }
-    )
+@router.get(
+    "/health",
+    tags=["system"],
+    summary="Health check API",
+    description=(
+        "Memeriksa bahwa proses API hidup. Endpoint ini tidak bergantung pada artefak model, "
+        "sehingga tetap 200 walaupun semua model belum tersedia."
+    ),
+)
+def health(request: Request) -> dict:
+    return {
+        "request_id": request_id_of(request),
+        "status": "ok",
+        "service": settings.api_title,
+        "api_version": settings.api_version,
+        "timestamp": dt.datetime.now(dt.timezone.utc),
+    }
 
 
-@router.get("/ready")
-def ready() -> Any:
+@router.get(
+    "/ready",
+    tags=["system"],
+    summary="Readiness check model",
+    description=(
+        "Melaporkan model mana yang sudah dimuat dan siap menerima request. "
+        "Status HTTP 200 bila minimal satu model siap, 503 bila tidak ada model yang siap."
+    ),
+)
+def ready(request: Request, response: Response) -> dict:
     statuses = registry.statuses()
     ready_models = [item["model_id"] for item in statuses if item["status"] == "ready"]
-    body = {
+    if not ready_models:
+        response.status_code = 503
+    return {
         "request_id": request_id_of(request),
         "status": "ready" if ready_models else "not_ready",
         "ready_models": ready_models,
@@ -145,11 +146,15 @@ def ready() -> Any:
         "models": statuses,
         "artifacts_root": str(registry.artifacts_root),
     }
-    return jsonify(body), 200 if ready_models else 503
 
 
-@router.get("/models")
-def list_models() -> Any:
+@router.get(
+    "/models",
+    tags=["system"],
+    summary="Daftar model dan statusnya",
+    description="Menampilkan ketiga model yang dikontrakkan API beserta status kesiapan, versi, dan metrik kualitas hasil pelatihan.",
+)
+def list_models(request: Request) -> dict:
     models = []
     for status in registry.statuses():
         model = registry.loaded(status["model_id"])
@@ -160,60 +165,120 @@ def list_models() -> Any:
                 "trained_at": model.metadata.get("trained_at") if model else None,
             }
         )
-    return jsonify(
-        {
-            "request_id": request_id_of(request),
-            "total_models": len(models),
-            "ready_models": len(registry.loaded_ids()),
-            "models": models,
-        }
-    )
+    return {
+        "request_id": request_id_of(request),
+        "total_models": len(models),
+        "ready_models": len(registry.loaded_ids()),
+        "models": models,
+    }
 
 
-@router.get("/models/<model_id>")
-def model_info(model_id: str) -> Any:
-    return jsonify({"request_id": request_id_of(request), "status": "ready", **registry.get(model_id).info()})
+@router.get(
+    "/models/{model_id}",
+    tags=["system"],
+    summary="Informasi dan versi satu model",
+    description="Menampilkan identitas, versi, daftar fitur, catatan pelatihan, metrik kualitas, dan daftar berkas artefak satu model.",
+)
+def model_info(model_id: str, request: Request) -> dict:
+    return {"request_id": request_id_of(request), "status": "ready", **registry.get(model_id).info()}
 
 
-@router.post("/sales-forecast")
-def predict_sales_forecast() -> Any:
-    payload = _json_body(SalesForecastRequest)
-    result = _run("sales_forecast", "predict", request, lambda model: model.predict(payload.model_dump()), is_inference=True)
-    return _serialize(SalesForecastResponse, result)
+@router.post(
+    "/sales-forecast",
+    tags=["predictions"],
+    response_model=SalesForecastResponse,
+    summary="Sales forecasting",
+    description=(
+        "Memprediksi total penjualan harian (NetSales) satu outlet, atau agregat semua outlet bila "
+        "``outlet`` null. Satu model Gradient Boosting global memakai fitur kalender, lag/rolling, dan "
+        "kode outlet; prediksi bersifat rekursif, hasil hari sebelumnya dipakai sebagai input hari berikutnya."
+    ),
+)
+def predict_sales_forecast(payload: SalesForecastRequest, request: Request) -> dict:
+    return _run("sales_forecast", "predict", request, lambda model: model.predict(payload.model_dump()), is_inference=True)
 
 
-@router.post("/models/<model_id>/evaluate")
-def evaluate_model(model_id: str) -> Any:
-    require_evaluate_model(model_id)
-    payload = _json_body(SalesEvaluationRequest)
+@router.post(
+    "/demand-forecast",
+    tags=["predictions"],
+    response_model=DemandForecastResponse,
+    summary="Demand forecasting",
+    description=(
+        "Memprediksi jumlah permintaan harian (unit) satu outlet x produk, beserta perkiraan pendapatan "
+        "dan saran jumlah pemesanan ulang pada horizon yang diminta."
+    ),
+)
+def predict_demand_forecast(payload: DemandForecastRequest, request: Request) -> dict:
+    return _run("demand_forecast", "predict", request, lambda model: model.predict(payload.model_dump()), is_inference=True)
+
+
+@router.post(
+    "/segmentation",
+    tags=["predictions"],
+    response_model=SegmentationResponse,
+    summary="Transaction segmentation",
+    description=(
+        "Mengelompokkan produk ke klaster hasil StandardScaler + KMeans berdasarkan qty per hari, revenue "
+        "per hari, harga per item, cv harian, momentum, kekuatan musiman, dan weekend ratio. Setiap hasil "
+        "menyertakan label segmen dan jarak ke centroid, plus top 5 produk per segmen berdasarkan revenue."
+    ),
+)
+def predict_segmentation(payload: SegmentationRequest, request: Request) -> dict:
+    return _run("product_segmentation", "predict", request, lambda model: model.predict(payload.model_dump()), is_inference=True)
+
+
+@router.post(
+    "/models/{model_id}/evaluate",
+    tags=["predictions"],
+    response_model=SalesEvaluationResponse | DemandEvaluationResponse | SegmentationEvaluationResponse,
+    summary="Evaluasi model dengan data aktual berlabel",
+    description=(
+        "Menghitung metrik kualitas model dari data aktual berlabel yang dikirim pada request. "
+        "Bentuk body mengikuti model yang dipilih: sales_forecast memakai pasangan tanggal/outlet + NetSales aktual; "
+        "demand_forecast memakai tanggal/outlet/produk + qty aktual; segmentation memakai daftar produk. "
+        "Metrik hanya dihitung bila datanya valid - tidak ada nilai evaluasi fiktif."
+    ),
+)
+def evaluate_model(
+    payload: SalesEvaluationRequest | DemandEvaluationRequest | SegmentationEvaluationRequest,
+    request: Request,
+    model_id: str = Depends(require_evaluate_model),
+) -> dict:
     request_class = EVALUATION_CONTRACTS[model_id]
     if not isinstance(payload, request_class):
         raise InvalidInputError(
             f"body request tidak sesuai kontrak evaluasi model '{model_id}'",
             details={"expected": request_class.__name__, "received": type(payload).__name__},
         )
-    result = _run(model_id, "evaluate", request, lambda model: model.evaluate(payload.model_dump()), is_inference=False)
-    return _serialize(SalesEvaluationResponse, result)
+    return _run(model_id, "evaluate", request, lambda model: model.evaluate(payload.model_dump()), is_inference=False)
 
 
-@router.get("/metrics/")
-def metrics_summary() -> Any:
-    return jsonify(
-        {
-            "request_id": request_id_of(request),
-            "generated_at": dt.datetime.now(dt.timezone.utc),
-            "scope": "summary",
-            "note": IN_MEMORY_NOTE,
-            "summary": metrics_store.summary(),
-            "by_model": metrics_store.by_model(),
-            "by_endpoint": metrics_store.by_endpoint(),
-            "model_versions_in_use": registry.versions(),
-        }
-    )
+@router.get(
+    "/metrics/",
+    tags=["metrics"],
+    summary="Ringkasan metrik teknis API",
+    description="Jumlah request, request sukses/gagal, error rate, latency rata-rata/p50/p95, dan jumlah inference per model.",
+)
+def metrics_summary(request: Request) -> dict:
+    return {
+        "request_id": request_id_of(request),
+        "generated_at": dt.datetime.now(dt.timezone.utc),
+        "scope": "summary",
+        "note": IN_MEMORY_NOTE,
+        "summary": metrics_store.summary(),
+        "by_model": metrics_store.by_model(),
+        "by_endpoint": metrics_store.by_endpoint(),
+        "model_versions_in_use": registry.versions(),
+    }
 
 
-@router.get("/metrics/models")
-def metrics_by_model() -> Any:
+@router.get(
+    "/metrics/models",
+    tags=["metrics"],
+    summary="Metrik teknis per model",
+    description="Metrik teknis dipisah per model (dan per endpoint), dilengkapi metrik kualitas hasil pelatihan bila tersedia.",
+)
+def metrics_by_model(request: Request) -> dict:
     rows = []
     for status in registry.statuses():
         model = registry.loaded(status["model_id"])
@@ -226,42 +291,48 @@ def metrics_by_model() -> Any:
                 "quality": model.reported_metrics() if model else None,
             }
         )
-    return jsonify(
-        {
-            "request_id": request_id_of(request),
-            "generated_at": dt.datetime.now(dt.timezone.utc),
-            "scope": "per_model",
-            "note": IN_MEMORY_NOTE,
-            "quality_note": (
-                "Metrik kualitas berasal dari data uji (holdout) saat pelatihan, bukan dari trafik API. "
-                "Model yang belum tersedia tidak memiliki metrik kualitas."
-            ),
-            "by_model": rows,
-            "by_model_endpoint": metrics_store.by_model_endpoint(),
-        }
-    )
+    return {
+        "request_id": request_id_of(request),
+        "generated_at": dt.datetime.now(dt.timezone.utc),
+        "scope": "per_model",
+        "note": IN_MEMORY_NOTE,
+        "quality_note": (
+            "Metrik kualitas berasal dari data uji (holdout) saat pelatihan, bukan dari trafik API. "
+            "Model yang belum tersedia tidak memiliki metrik kualitas."
+        ),
+        "by_model": rows,
+        "by_model_endpoint": metrics_store.by_model_endpoint(),
+    }
 
 
-@router.get("/metrics/models/<model_id>")
-def metrics_for_model(model_id: str) -> Any:
+@router.get(
+    "/metrics/models/{model_id}",
+    tags=["metrics"],
+    summary="Metrik teknis satu model",
+    description="Metrik teknis satu model, termasuk rincian per endpoint, jumlah inference, dan versi model yang dipakai.",
+)
+def metrics_for_model(model_id: str, request: Request) -> dict:
     model = registry.get(model_id)
-    return jsonify(
-        {
-            "request_id": request_id_of(request),
-            "generated_at": dt.datetime.now(dt.timezone.utc),
-            "model_id": model_id,
-            "note": IN_MEMORY_NOTE,
-            "technical": _technical(model_id),
-            "endpoints": [row for row in metrics_store.by_model_endpoint() if row["model_id"] == model_id],
-            "model_version": model.version,
-        }
-    )
+    return {
+        "request_id": request_id_of(request),
+        "generated_at": dt.datetime.now(dt.timezone.utc),
+        "model_id": model_id,
+        "note": IN_MEMORY_NOTE,
+        "technical": _technical(model_id),
+        "endpoints": [row for row in metrics_store.by_model_endpoint() if row["model_id"] == model_id],
+        "model_version": model.version,
+    }
 
 
-@router.post("/metrics/reset")
-def reset_metrics() -> Any:
+@router.post(
+    "/metrics/reset",
+    tags=["metrics"],
+    summary="Reset metrik teknis",
+    description="Mengosongkan penghitung metrik in-memory. Berguna untuk pengujian dan pengukuran ulang.",
+)
+def reset_metrics(request: Request) -> dict:
     metrics_store.reset()
-    return jsonify({"request_id": request_id_of(request), "status": "reset", "note": IN_MEMORY_NOTE})
+    return {"request_id": request_id_of(request), "status": "reset", "note": IN_MEMORY_NOTE}
 
 
 def _technical(model_id: str) -> dict[str, Any]:

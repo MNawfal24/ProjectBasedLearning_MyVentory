@@ -14,12 +14,17 @@ from typing import Any
 from app.config import settings
 from app.errors import ApiError, ModelNotReadyError, UnknownModelError
 from app.models.base import ArtifactModel
+from app.models.demand_forecast import DemandForecastModel
 from app.models.sales_forecast import SalesForecastModel
+from app.models.segmentation import SegmentationModel
 
 logger = logging.getLogger(__name__)
 
+# The three models this API serves, in documentation order.
 MODEL_CLASSES: dict[str, type[ArtifactModel]] = {
     SalesForecastModel.model_id: SalesForecastModel,
+    DemandForecastModel.model_id: DemandForecastModel,
+    SegmentationModel.model_id: SegmentationModel,
 }
 
 
