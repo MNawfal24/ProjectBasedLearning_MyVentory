@@ -1,6 +1,6 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Button } from '@/Components/ui/button';
 import Icon from '../Components/Icon.vue';
 import { useTheme } from '../ui';
@@ -64,17 +64,67 @@ const currentPath = computed(() => page.url.split('?')[0]);
 const flash = computed(() => page.props.flash?.success ?? null);
 
 const toast = ref(flash.value);
+const toastIsAlert = ref(false);
 let timer = null;
+let stockAlertTimer = null;
+let alertToastTimer = null;
+let latestStockAlertId = 0;
 
 watch(flash, (value) => {
     toast.value = value;
+    toastIsAlert.value = false;
     clearTimeout(timer);
     if (value) {
         timer = setTimeout(() => (toast.value = null), 4500);
     }
 });
 
-onBeforeUnmount(() => clearTimeout(timer));
+async function pollStockAlerts() {
+    try {
+        const response = await fetch(`/stock/alerts?after=${latestStockAlertId}`, {
+            headers: { Accept: 'application/json' },
+        });
+        if (!response.ok) {
+            throw new Error(`Stock alerts request failed (${response.status}).`);
+        }
+
+        const { data } = await response.json();
+        if (!Array.isArray(data) || data.length === 0) return;
+
+        latestStockAlertId = Math.max(latestStockAlertId, ...data.map((alert) => alert.id));
+        const alert = data[data.length - 1];
+        toast.value = `Stok menipis: ${alert.product} di ${alert.outlet}, tersisa ${alert.quantity} ${alert.unit} (minimum ${alert.min_quantity}).`;
+        toastIsAlert.value = true;
+        clearTimeout(timer);
+        clearTimeout(alertToastTimer);
+        alertToastTimer = setTimeout(() => (toast.value = null), 7000);
+    } catch (error) {
+        console.error('Gagal memeriksa notifikasi stok:', error);
+    }
+}
+
+onMounted(async () => {
+    try {
+        const response = await fetch('/stock/alerts/latest', {
+            headers: { Accept: 'application/json' },
+        });
+        if (!response.ok) {
+            throw new Error(`Stock alert cursor request failed (${response.status}).`);
+        }
+        const data = await response.json();
+        latestStockAlertId = data.latest_id ?? 0;
+        await pollStockAlerts();
+        stockAlertTimer = setInterval(pollStockAlerts, 10000);
+    } catch (error) {
+        console.error('Gagal memulai notifikasi stok web:', error);
+    }
+});
+
+onBeforeUnmount(() => {
+    clearTimeout(timer);
+    clearTimeout(alertToastTimer);
+    clearInterval(stockAlertTimer);
+});
 </script>
 
 <template>
@@ -248,7 +298,11 @@ onBeforeUnmount(() => clearTimeout(timer));
                 aria-live="polite"
                 class="pointer-events-auto flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-body text-ink shadow-raised"
             >
-                <Icon name="check" :size="16" class="text-primary" />
+                <Icon
+                    :name="toastIsAlert ? 'alert' : 'check'"
+                    :size="16"
+                    :class="toastIsAlert ? 'text-danger' : 'text-primary'"
+                />
                 {{ toast }}
             </p>
         </div>

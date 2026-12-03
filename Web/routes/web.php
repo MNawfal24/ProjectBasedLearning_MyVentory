@@ -25,6 +25,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/transactions', [TransactionController::class, 'store'])->name('transactions.store');
 
     Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
+    Route::get('/stock/alerts/latest', [StockController::class, 'latestAlert']);
+    Route::get('/stock/alerts', [StockController::class, 'alerts']);
     Route::post('/stock', [StockController::class, 'store'])->name('stock.store');
     Route::post('/stock/rebuild', [StockController::class, 'rebuild'])->name('stock.rebuild');
     Route::patch('/stock/{stock}', [StockController::class, 'update'])->name('stock.update');

@@ -27,7 +27,7 @@ class StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -52,7 +52,7 @@ class StatCard extends StatelessWidget {
                 child: Icon(icon, color: primaryColor, size: 22),
               ),
               const Spacer(),
-              Icon(Icons.more_horiz, color: AppTheme.textSecondary, size: 20),
+              Icon(Icons.more_horiz, color: context.appTextSecondary, size: 20),
             ],
           ),
           const SizedBox(height: 14),
@@ -61,7 +61,7 @@ class StatCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: AppTheme.textSecondary,
+              color: context.appTextSecondary,
               fontSize: 12,
               letterSpacing: 0.2,
               fontFamily: textFamily,
@@ -77,7 +77,7 @@ class StatCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.textPrimary,
+                color: context.appTextPrimary,
                 fontFamily: textFamily,
               ),
             ),

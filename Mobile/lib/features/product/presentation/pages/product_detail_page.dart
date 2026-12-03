@@ -55,7 +55,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
     if (isOutOfStock) {
       stockLabel = 'Out of Stock (Kosong)';
-      stockColor = Colors.grey.shade700;
+      stockColor = context.appTextSecondary;
     } else if (isLowStock) {
       stockLabel = 'Low Stock';
       stockColor = AppTheme.danger;
@@ -95,20 +95,47 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             ),
             if (widget.store != null && product.outletId != null) ...[
               const SizedBox(height: 15),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: () =>
+                            _promptStockMovement(context, product, 'in'),
+                        icon: const Icon(Icons.add_box_outlined),
+                        label: const Text('Tambah Stok'),
+                      ),
                     ),
                   ),
-                  onPressed: () => _promptAddStock(context, product),
-                  icon: const Icon(Icons.add_box_outlined),
-                  label: const Text('Tambah Stok'),
-                ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.danger,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: product.stock > 0
+                            ? () =>
+                                _promptStockMovement(context, product, 'out')
+                            : null,
+                        icon:
+                            const Icon(Icons.indeterminate_check_box_outlined),
+                        label: const Text('Kurangi Stok'),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 15),
@@ -129,13 +156,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Stok masuk bisa ditambahkan dari aplikasi ini. Perubahan harga dan batas minimum dilakukan dari dashboard web.',
+                      'Pergerakan stok bisa dicatat dari aplikasi ini dan akan tersinkron ke web. Perubahan harga dan batas minimum dilakukan dari dashboard web.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textPrimary,
-                        fontFamily:
-                            Theme.of(context).textTheme.bodyMedium?.fontFamily ??
-                                'Poppins',
+                        color: context.appTextPrimary,
+                        fontFamily: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.fontFamily ??
+                            'Poppins',
                       ),
                     ),
                   ),
@@ -148,12 +177,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
   }
 
-  Widget _buildHeader(Product product, String stockLabel, Color stockColor, bool isOutOfStock) {
+  Widget _buildHeader(
+      Product product, String stockLabel, Color stockColor, bool isOutOfStock) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(25),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -166,7 +196,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Icon(
-              isOutOfStock ? Icons.remove_shopping_cart_outlined : Icons.inventory_2_outlined,
+              isOutOfStock
+                  ? Icons.remove_shopping_cart_outlined
+                  : Icons.inventory_2_outlined,
               size: 42,
               color: stockColor,
             ),
@@ -179,7 +211,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           const SizedBox(height: 6),
           Text(
             product.category,
-            style: const TextStyle(color: Colors.grey),
+            style: TextStyle(color: context.appTextSecondary),
           ),
           const SizedBox(height: 15),
           Container(
@@ -198,11 +230,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
   }
 
-  Future<void> _promptAddStock(BuildContext context, Product product) async {
+  Future<void> _promptStockMovement(
+    BuildContext context,
+    Product product,
+    String type,
+  ) async {
     final store = widget.store;
     final outletId = product.outletId;
     if (store == null || outletId == null) return;
 
+    final isIncoming = type == 'in';
     final controller = TextEditingController();
     final formKey = GlobalKey<FormState>();
     final messenger = ScaffoldMessenger.of(context);
@@ -210,7 +247,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Tambah Stok ${product.name}'),
+        title: Text(
+          '${isIncoming ? 'Tambah' : 'Kurangi'} Stok ${product.name}',
+        ),
         content: Form(
           key: formKey,
           child: TextFormField(
@@ -218,7 +257,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-              labelText: 'Jumlah masuk (${product.unit})',
+              labelText:
+                  'Jumlah ${isIncoming ? 'masuk' : 'keluar'} (${product.unit})',
               hintText: '0',
             ),
             validator: (value) {
@@ -226,6 +266,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   double.tryParse((value ?? '').trim().replaceAll(',', '.'));
               if (parsed == null || parsed <= 0) {
                 return 'Masukkan jumlah lebih dari 0';
+              }
+              if (!isIncoming && parsed > product.stock) {
+                return 'Jumlah melebihi stok tersedia (${product.stock})';
               }
               return null;
             },
@@ -248,18 +291,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       ),
     );
 
+    final enteredQuantity = controller.text.trim().replaceAll(',', '.');
+    controller.dispose();
     if (confirmed != true) return;
 
-    final quantity =
-        double.tryParse(controller.text.trim().replaceAll(',', '.')) ?? 0;
+    final quantity = double.tryParse(enteredQuantity) ?? 0;
     if (quantity <= 0) return;
 
     await store.adjustStock(
       outletId: outletId,
       productId: product.id,
-      type: 'in',
+      type: type,
       quantity: quantity,
-      note: 'Stok masuk dari aplikasi mobile',
+      note: isIncoming
+          ? 'Stok masuk dari aplikasi mobile'
+          : 'Stok keluar dari aplikasi mobile',
     );
 
     if (!mounted) return;
@@ -267,7 +313,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       SnackBar(
         content: Text(
           store.error ??
-              'Stok +${quantity.toStringAsFixed(0)} ${product.unit} tersimpan dan tersinkron ke web.',
+              'Stok ${isIncoming ? '+' : '-'}${quantity.toStringAsFixed(0)} ${product.unit} tersimpan dan tersinkron ke web.',
         ),
       ),
     );
@@ -337,7 +383,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -361,9 +407,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
           const SizedBox(height: 10),
           if (!product.hasSupplier) ...[
-            const Text(
+            Text(
               'Belum ada data supplier untuk produk ini.',
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: context.appTextSecondary),
             ),
             if (widget.store != null) ...[
               const SizedBox(height: 12),
@@ -392,9 +438,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             const SizedBox(height: 12),
             _PriceRow(
               label: 'WhatsApp',
-              value: hasPhone
-                  ? 'wa.me/${product.supplierWhatsappNumber}'
-                  : '-',
+              value: hasPhone ? 'wa.me/${product.supplierWhatsappNumber}' : '-',
             ),
             if (hasPhone) ...[
               const SizedBox(height: 16),
@@ -426,7 +470,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -561,7 +605,7 @@ class _InfoCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -571,7 +615,10 @@ class _InfoCard extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             title,
-            style: const TextStyle(color: Colors.grey, fontSize: 12),
+            style: TextStyle(
+              color: context.appTextSecondary,
+              fontSize: 12,
+            ),
           ),
           const SizedBox(height: 5),
           Text(
@@ -595,7 +642,7 @@ class _PriceRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: Colors.grey)),
+        Text(label, style: TextStyle(color: context.appTextSecondary)),
         Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
       ],
     );

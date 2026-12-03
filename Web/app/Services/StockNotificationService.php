@@ -4,6 +4,9 @@ namespace App\Services;
 
 use App\Models\PushDevice;
 use App\Models\Stock;
+use App\Models\StockAlert;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class StockNotificationService
 {
@@ -15,16 +18,34 @@ class StockNotificationService
         float $previousMinimum,
     ): void {
         $devices = PushDevice::query()->get();
-        if ($devices->isEmpty()) {
-            return;
+        $currentQuantity = (float) $stock->quantity;
+        $currentMinimum = (float) $stock->min_quantity;
+        $crossedMinimum = $previousQuantity > $previousMinimum
+            && $currentQuantity <= $currentMinimum;
+
+        if ($crossedMinimum || $devices->isNotEmpty()) {
+            $stock->loadMissing(['product:id,name,unit', 'outlet:id,name']);
         }
 
-        $stock->loadMissing(['product:id,name,unit', 'outlet:id,name']);
+        if ($crossedMinimum) {
+            try {
+                StockAlert::query()->create([
+                    'outlet_id' => $stock->outlet_id,
+                    'product_id' => $stock->product_id,
+                    'quantity' => $currentQuantity,
+                    'min_quantity' => $currentMinimum,
+                ]);
+            } catch (Throwable $exception) {
+                Log::error('Could not persist a stock threshold alert.', [
+                    'stock_id' => $stock->id,
+                    'exception' => $exception::class,
+                ]);
+            }
+        }
 
         foreach ($devices as $device) {
             $previousThreshold = max($previousMinimum, (float) $device->low_stock_threshold);
             $currentThreshold = max((float) $stock->min_quantity, (float) $device->low_stock_threshold);
-            $currentQuantity = (float) $stock->quantity;
 
             if ($previousQuantity <= $previousThreshold || $currentQuantity > $currentThreshold) {
                 continue;

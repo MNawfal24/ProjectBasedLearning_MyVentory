@@ -15,7 +15,8 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+    final textFamily =
+        Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
 
     final bool isOutOfStock = product.stock == 0;
     final bool isLowStock = !isOutOfStock && product.isLowStock;
@@ -25,7 +26,7 @@ class ProductCard extends StatelessWidget {
     IconData statusIcon;
 
     if (isOutOfStock) {
-      statusColor = Colors.grey.shade700;
+      statusColor = context.appTextSecondary;
       statusLabel = 'Out of Stock';
       statusIcon = Icons.remove_shopping_cart_outlined;
     } else if (isLowStock) {
@@ -44,7 +45,7 @@ class ProductCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.appSurface,
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
@@ -78,7 +79,7 @@ class ProductCard extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: AppTheme.textPrimary,
+                      color: context.appTextPrimary,
                       fontFamily: textFamily,
                     ),
                   ),
@@ -86,7 +87,7 @@ class ProductCard extends StatelessWidget {
                   Text(
                     product.category,
                     style: TextStyle(
-                      color: AppTheme.textSecondary,
+                      color: context.appTextSecondary,
                       fontSize: 12,
                       fontFamily: textFamily,
                     ),
@@ -104,7 +105,8 @@ class ProductCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(20),
@@ -124,9 +126,9 @@ class ProductCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right,
-              color: AppTheme.textSecondary,
+              color: context.appTextSecondary,
             ),
           ],
         ),

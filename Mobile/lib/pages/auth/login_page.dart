@@ -63,11 +63,11 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFEAF2FF), Color(0xFFF5F7FB)],
+            colors: context.appPageGradient,
           ),
         ),
         child: SafeArea(
@@ -81,7 +81,7 @@ class _LoginPageState extends State<LoginPage> {
                     height: 84,
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.appSurface,
                       borderRadius: BorderRadius.circular(22),
                       boxShadow: [
                         BoxShadow(
@@ -104,13 +104,13 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 4),
                   Text(
                     'Smart Inventory for UMKM',
-                    style: TextStyle(color: AppTheme.textSecondary),
+                    style: TextStyle(color: context.appTextSecondary),
                   ),
                   const SizedBox(height: 28),
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.appSurface,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Form(
@@ -205,7 +205,7 @@ class _LoginPageState extends State<LoginPage> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppTheme.textSecondary,
+                      color: context.appTextSecondary,
                     ),
                   ),
                 ],

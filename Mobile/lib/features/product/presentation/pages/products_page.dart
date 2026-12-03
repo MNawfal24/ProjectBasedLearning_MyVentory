@@ -32,7 +32,8 @@ class _ProductsPageState extends State<ProductsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+    final textFamily =
+        Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
 
     return AnimatedBuilder(
       animation: widget.bloc,
@@ -55,14 +56,11 @@ class _ProductsPageState extends State<ProductsPage> {
         }).toList();
 
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFFEAF2FF),
-                Color(0xFFF5F7FB),
-              ],
+              colors: context.appPageGradient,
             ),
           ),
           child: SafeArea(
@@ -85,7 +83,7 @@ class _ProductsPageState extends State<ProductsPage> {
                               style: TextStyle(
                                 fontSize: 28,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.textPrimary,
+                                color: context.appTextPrimary,
                                 fontFamily: textFamily,
                               ),
                             ),
@@ -93,7 +91,7 @@ class _ProductsPageState extends State<ProductsPage> {
                             Text(
                               'Manage your inventory',
                               style: TextStyle(
-                                color: AppTheme.textSecondary,
+                                color: context.appTextSecondary,
                                 fontFamily: textFamily,
                               ),
                             ),
@@ -107,14 +105,17 @@ class _ProductsPageState extends State<ProductsPage> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
                           ),
                           onPressed: () async {
                             await Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (_) => ProductFormPage(
-                                  products: widget.bloc.products.map((e) => ProductModel.fromEntity(e)).toList(),
+                                  products: widget.bloc.products
+                                      .map((e) => ProductModel.fromEntity(e))
+                                      .toList(),
                                 ),
                               ),
                             );
@@ -122,7 +123,9 @@ class _ProductsPageState extends State<ProductsPage> {
                           icon: const Icon(Icons.add, size: 18),
                           label: Text(
                             'Add',
-                            style: TextStyle(fontFamily: textFamily, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                                fontFamily: textFamily,
+                                fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
@@ -135,7 +138,7 @@ class _ProductsPageState extends State<ProductsPage> {
                       decoration: InputDecoration(
                         hintText: 'Search products...',
                         hintStyle: TextStyle(
-                          color: AppTheme.textSecondary,
+                          color: context.appTextSecondary,
                           fontFamily: textFamily,
                         ),
                         prefixIcon: const Icon(
@@ -143,7 +146,7 @@ class _ProductsPageState extends State<ProductsPage> {
                           color: AppTheme.primary,
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: context.appSurface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
@@ -155,13 +158,13 @@ class _ProductsPageState extends State<ProductsPage> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                      _buildChoiceChip('All', textFamily),
+                          _buildChoiceChip(context, 'All', textFamily),
                           const SizedBox(width: 8),
-                          _buildChoiceChip('Low Stock', textFamily),
+                          _buildChoiceChip(context, 'Low Stock', textFamily),
                           const SizedBox(width: 8),
-                          _buildChoiceChip('Safe Stock', textFamily),
+                          _buildChoiceChip(context, 'Safe Stock', textFamily),
                           const SizedBox(width: 8),
-                          _buildChoiceChip('Sold Stock', textFamily),
+                          _buildChoiceChip(context, 'Sold Stock', textFamily),
                         ],
                       ),
                     ),
@@ -172,14 +175,15 @@ class _ProductsPageState extends State<ProductsPage> {
                               child: Text(
                                 'No products found.',
                                 style: TextStyle(
-                                  color: AppTheme.textSecondary,
+                                  color: context.appTextSecondary,
                                   fontFamily: textFamily,
                                 ),
                               ),
                             )
                           : ListView.separated(
                               itemCount: filteredProducts.length,
-                              separatorBuilder: (_, __) => const SizedBox(height: 10),
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 10),
                               itemBuilder: (context, index) {
                                 final product = filteredProducts[index];
 
@@ -209,7 +213,11 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  Widget _buildChoiceChip(String label, String textFamily) {
+  Widget _buildChoiceChip(
+    BuildContext context,
+    String label,
+    String textFamily,
+  ) {
     final isSelected = selectedFilter == label;
     return ChoiceChip(
       label: Text(
@@ -220,7 +228,7 @@ class _ProductsPageState extends State<ProductsPage> {
       selectedColor: AppTheme.primary.withValues(alpha: 0.12),
       checkmarkColor: AppTheme.primary,
       labelStyle: TextStyle(
-        color: isSelected ? AppTheme.primary : AppTheme.textSecondary,
+        color: isSelected ? AppTheme.primary : context.appTextSecondary,
         fontWeight: FontWeight.w600,
         fontFamily: textFamily,
       ),

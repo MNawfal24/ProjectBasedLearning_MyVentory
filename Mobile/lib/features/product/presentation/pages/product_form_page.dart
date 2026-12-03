@@ -49,14 +49,19 @@ class _ProductFormPageState extends State<ProductFormPage> {
       text: product?.minStock.toString() ?? '',
     );
     buyPriceController = TextEditingController(
-      text: product?.buyPrice != null ? product!.buyPrice.toStringAsFixed(0) : '',
+      text:
+          product?.buyPrice != null ? product!.buyPrice.toStringAsFixed(0) : '',
     );
     sellPriceController = TextEditingController(
-      text: product?.sellPrice != null ? product!.sellPrice.toStringAsFixed(0) : '',
+      text: product?.sellPrice != null
+          ? product!.sellPrice.toStringAsFixed(0)
+          : '',
     );
 
-    supplierNameController = TextEditingController(text: product?.supplierName ?? '');
-    supplierPhoneController = TextEditingController(text: product?.supplierPhone ?? '');
+    supplierNameController =
+        TextEditingController(text: product?.supplierName ?? '');
+    supplierPhoneController =
+        TextEditingController(text: product?.supplierPhone ?? '');
 
     category = product?.category ?? 'Coffee';
     unit = product?.unit ?? 'Kg';
@@ -83,8 +88,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
       id: widget.product?.id ?? 'P${DateTime.now().millisecondsSinceEpoch}',
       name: nameController.text.trim(),
       category: category,
-      stock: int.tryParse(stockController.text.trim()) ?? (widget.product?.stock ?? 0),
-      minStock: int.tryParse(minStockController.text.trim()) ?? (widget.product?.minStock ?? 0),
+      stock: int.tryParse(stockController.text.trim()) ??
+          (widget.product?.stock ?? 0),
+      minStock: int.tryParse(minStockController.text.trim()) ??
+          (widget.product?.minStock ?? 0),
       unit: unit,
       buyPrice: double.tryParse(buyPriceController.text.trim()) ?? 0.0,
       sellPrice: double.tryParse(sellPriceController.text.trim()) ?? 0.0,
@@ -127,7 +134,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+    final textFamily =
+        Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
 
     return Scaffold(
       appBar: AppBar(
@@ -149,10 +157,12 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 style: TextStyle(fontFamily: textFamily),
                 decoration: InputDecoration(
                   labelText: 'Product Name',
-                  labelStyle: TextStyle(fontFamily: textFamily, color: AppTheme.textSecondary),
-                  prefixIcon: const Icon(Icons.inventory_2_outlined, color: AppTheme.primary),
+                  labelStyle: TextStyle(
+                      fontFamily: textFamily, color: context.appTextSecondary),
+                  prefixIcon: const Icon(Icons.inventory_2_outlined,
+                      color: AppTheme.primary),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.appSurface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                     borderSide: BorderSide.none,
@@ -162,12 +172,14 @@ class _ProductFormPageState extends State<ProductFormPage> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: category,
-                style: TextStyle(fontFamily: textFamily, color: AppTheme.textPrimary),
+                style: TextStyle(
+                    fontFamily: textFamily, color: context.appTextPrimary),
                 decoration: InputDecoration(
                   labelText: 'Category',
-                  labelStyle: TextStyle(fontFamily: textFamily, color: AppTheme.textSecondary),
+                  labelStyle: TextStyle(
+                      fontFamily: textFamily, color: context.appTextSecondary),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.appSurface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                     borderSide: BorderSide.none,
@@ -206,11 +218,16 @@ class _ProductFormPageState extends State<ProductFormPage> {
                       style: TextStyle(fontFamily: textFamily),
                       decoration: InputDecoration(
                         labelText: 'Current Stock',
-                        labelStyle: TextStyle(fontFamily: textFamily, color: AppTheme.textSecondary),
-                        helperText: isEdit ? 'Gunakan Stok Masuk/Keluar di detail' : null,
+                        labelStyle: TextStyle(
+                            fontFamily: textFamily,
+                            color: context.appTextSecondary),
+                        helperText: isEdit
+                            ? 'Gunakan Stok Masuk/Keluar di detail'
+                            : null,
                         helperMaxLines: 2,
                         filled: true,
-                        fillColor: isEdit ? const Color(0xFFF0F2F5) : Colors.white,
+                        fillColor:
+                            isEdit ? context.appSurfaceAlt : context.appSurface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
@@ -227,9 +244,11 @@ class _ProductFormPageState extends State<ProductFormPage> {
                       style: TextStyle(fontFamily: textFamily),
                       decoration: InputDecoration(
                         labelText: 'Minimum Stock',
-                        labelStyle: TextStyle(fontFamily: textFamily, color: AppTheme.textSecondary),
+                        labelStyle: TextStyle(
+                            fontFamily: textFamily,
+                            color: context.appTextSecondary),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: context.appSurface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
@@ -242,12 +261,14 @@ class _ProductFormPageState extends State<ProductFormPage> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: unit,
-                style: TextStyle(fontFamily: textFamily, color: AppTheme.textPrimary),
+                style: TextStyle(
+                    fontFamily: textFamily, color: context.appTextPrimary),
                 decoration: InputDecoration(
                   labelText: 'Unit',
-                  labelStyle: TextStyle(fontFamily: textFamily, color: AppTheme.textSecondary),
+                  labelStyle: TextStyle(
+                      fontFamily: textFamily, color: context.appTextSecondary),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.appSurface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                     borderSide: BorderSide.none,
@@ -277,14 +298,16 @@ class _ProductFormPageState extends State<ProductFormPage> {
               TextFormField(
                 controller: buyPriceController,
                 validator: requiredValidator,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 style: TextStyle(fontFamily: textFamily),
                 decoration: InputDecoration(
                   labelText: 'Purchase Price',
-                  labelStyle: TextStyle(fontFamily: textFamily, color: AppTheme.textSecondary),
+                  labelStyle: TextStyle(
+                      fontFamily: textFamily, color: context.appTextSecondary),
                   prefixText: 'Rp ',
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.appSurface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                     borderSide: BorderSide.none,
@@ -295,14 +318,16 @@ class _ProductFormPageState extends State<ProductFormPage> {
               TextFormField(
                 controller: sellPriceController,
                 validator: requiredValidator,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 style: TextStyle(fontFamily: textFamily),
                 decoration: InputDecoration(
                   labelText: 'Selling Price',
-                  labelStyle: TextStyle(fontFamily: textFamily, color: AppTheme.textSecondary),
+                  labelStyle: TextStyle(
+                      fontFamily: textFamily, color: context.appTextSecondary),
                   prefixText: 'Rp ',
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.appSurface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                     borderSide: BorderSide.none,
@@ -315,10 +340,12 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 style: TextStyle(fontFamily: textFamily),
                 decoration: InputDecoration(
                   labelText: 'Supplier Name (optional)',
-                  labelStyle: TextStyle(fontFamily: textFamily, color: AppTheme.textSecondary),
-                  prefixIcon: const Icon(Icons.storefront_outlined, color: AppTheme.primary),
+                  labelStyle: TextStyle(
+                      fontFamily: textFamily, color: context.appTextSecondary),
+                  prefixIcon: const Icon(Icons.storefront_outlined,
+                      color: AppTheme.primary),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.appSurface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                     borderSide: BorderSide.none,
@@ -333,11 +360,13 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 style: TextStyle(fontFamily: textFamily),
                 decoration: InputDecoration(
                   labelText: 'Supplier WhatsApp (optional)',
-                  labelStyle: TextStyle(fontFamily: textFamily, color: AppTheme.textSecondary),
+                  labelStyle: TextStyle(
+                      fontFamily: textFamily, color: context.appTextSecondary),
                   hintText: '0812xxxxxxx atau 62812xxxxxxx',
-                  prefixIcon: const Icon(Icons.chat_outlined, color: AppTheme.primary),
+                  prefixIcon:
+                      const Icon(Icons.chat_outlined, color: AppTheme.primary),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.appSurface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                     borderSide: BorderSide.none,

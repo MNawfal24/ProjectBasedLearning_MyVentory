@@ -45,7 +45,8 @@ class _ProductsPageState extends State<ProductsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+    final textFamily =
+        Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
 
     return AnimatedBuilder(
       animation: widget.store,
@@ -54,7 +55,7 @@ class _ProductsPageState extends State<ProductsPage> {
 
         final filteredProducts = widget.store.products.where((product) {
           final matchesSearch = product.name.toLowerCase().contains(search);
-          
+
           bool matchesFilter = true;
           if (selectedFilter == 'Low Stock') {
             matchesFilter = product.isLowStock;
@@ -70,14 +71,11 @@ class _ProductsPageState extends State<ProductsPage> {
         }).toList();
 
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFFEAF2FF),
-                Color(0xFFF5F7FB),
-              ],
+              colors: context.appPageGradient,
             ),
           ),
           child: SafeArea(
@@ -100,7 +98,7 @@ class _ProductsPageState extends State<ProductsPage> {
                               style: TextStyle(
                                 fontSize: 28,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.textPrimary,
+                                color: context.appTextPrimary,
                                 fontFamily: textFamily,
                               ),
                             ),
@@ -108,7 +106,7 @@ class _ProductsPageState extends State<ProductsPage> {
                             Text(
                               'Stok dan harga dari dashboard',
                               style: TextStyle(
-                                color: AppTheme.textSecondary,
+                                color: context.appTextSecondary,
                                 fontFamily: textFamily,
                               ),
                             ),
@@ -124,7 +122,7 @@ class _ProductsPageState extends State<ProductsPage> {
                       decoration: InputDecoration(
                         hintText: 'Search products...',
                         hintStyle: TextStyle(
-                          color: AppTheme.textSecondary,
+                          color: context.appTextSecondary,
                           fontFamily: textFamily,
                         ),
                         prefixIcon: const Icon(
@@ -132,7 +130,7 @@ class _ProductsPageState extends State<ProductsPage> {
                           color: AppTheme.primary,
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: context.appSurface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
@@ -145,13 +143,13 @@ class _ProductsPageState extends State<ProductsPage> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          _buildChoiceChip('All', textFamily),
+                          _buildChoiceChip(context, 'All', textFamily),
                           const SizedBox(width: 8),
-                          _buildChoiceChip('Low Stock', textFamily),
+                          _buildChoiceChip(context, 'Low Stock', textFamily),
                           const SizedBox(width: 8),
-                          _buildChoiceChip('Safe Stock', textFamily),
+                          _buildChoiceChip(context, 'Safe Stock', textFamily),
                           const SizedBox(width: 8),
-                          _buildChoiceChip('Sold Stock', textFamily),
+                          _buildChoiceChip(context, 'Sold Stock', textFamily),
                         ],
                       ),
                     ),
@@ -162,7 +160,7 @@ class _ProductsPageState extends State<ProductsPage> {
                               child: Text(
                                 'No products found.',
                                 style: TextStyle(
-                                  color: AppTheme.textSecondary,
+                                  color: context.appTextSecondary,
                                   fontFamily: textFamily,
                                 ),
                               ),
@@ -173,7 +171,8 @@ class _ProductsPageState extends State<ProductsPage> {
                                   child: ListView.separated(
                                     padding: const EdgeInsets.only(bottom: 10),
                                     itemCount: filteredProducts.length,
-                                    separatorBuilder: (a, b) => const SizedBox(height: 10),
+                                    separatorBuilder: (a, b) =>
+                                        const SizedBox(height: 10),
                                     itemBuilder: (context, index) {
                                       final product = filteredProducts[index];
 
@@ -183,7 +182,8 @@ class _ProductsPageState extends State<ProductsPage> {
                                           Navigator.push(
                                             context,
                                             MaterialPageRoute(
-                                              builder: (__) => ProductDetailPage(
+                                              builder: (__) =>
+                                                  ProductDetailPage(
                                                 product: product,
                                                 store: widget.store,
                                               ),
@@ -194,7 +194,7 @@ class _ProductsPageState extends State<ProductsPage> {
                                     },
                                   ),
                                 ),
-                                _buildPaginationNavigator(textFamily),
+                                _buildPaginationNavigator(context, textFamily),
                               ],
                             ),
                     ),
@@ -208,7 +208,7 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  Widget _buildPaginationNavigator(String textFamily) {
+  Widget _buildPaginationNavigator(BuildContext context, String textFamily) {
     final int currentPage = widget.store.currentPage;
     final int lastPage = widget.store.lastPage;
 
@@ -221,13 +221,14 @@ class _ProductsPageState extends State<ProductsPage> {
         children: [
           // Prev Button
           TextButton(
-            onPressed: currentPage > 1
-                ? () => _load(page: currentPage - 1)
-                : null,
+            onPressed:
+                currentPage > 1 ? () => _load(page: currentPage - 1) : null,
             child: Text(
               '← Prev',
               style: TextStyle(
-                color: currentPage > 1 ? AppTheme.primary : AppTheme.textSecondary,
+                color: currentPage > 1
+                    ? AppTheme.primary
+                    : context.appTextSecondary,
                 fontFamily: textFamily,
                 fontWeight: FontWeight.w600,
               ),
@@ -238,24 +239,27 @@ class _ProductsPageState extends State<ProductsPage> {
           ...List.generate(lastPage, (index) {
             final pageNum = index + 1;
             // Tampilkan halaman pertama, terakhir, dan sekitar halaman aktif agar tidak terlalu panjang
-            if (pageNum == 1 || pageNum == lastPage || (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)) {
+            if (pageNum == 1 ||
+                pageNum == lastPage ||
+                (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)) {
               final isSelected = pageNum == currentPage;
               return GestureDetector(
                 onTap: () => _load(page: pageNum),
                 child: Container(
                   margin: const EdgeInsets.symmetric(horizontal: 4),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: isSelected ? AppTheme.primary : Colors.white,
+                    color: isSelected ? AppTheme.primary : context.appSurface,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: isSelected ? AppTheme.primary : Colors.grey.shade300,
+                      color: isSelected ? AppTheme.primary : context.appBorder,
                     ),
                   ),
                   child: Text(
                     '$pageNum',
                     style: TextStyle(
-                      color: isSelected ? Colors.white : AppTheme.textPrimary,
+                      color: isSelected ? Colors.white : context.appTextPrimary,
                       fontWeight: FontWeight.bold,
                       fontFamily: textFamily,
                       fontSize: 12,
@@ -263,8 +267,10 @@ class _ProductsPageState extends State<ProductsPage> {
                   ),
                 ),
               );
-            } else if (pageNum == currentPage - 2 || pageNum == currentPage + 2) {
-              return const Text('...', style: TextStyle(color: AppTheme.textSecondary));
+            } else if (pageNum == currentPage - 2 ||
+                pageNum == currentPage + 2) {
+              return Text('...',
+                  style: TextStyle(color: context.appTextSecondary));
             }
             return const SizedBox.shrink();
           }),
@@ -277,7 +283,9 @@ class _ProductsPageState extends State<ProductsPage> {
             child: Text(
               'Next →',
               style: TextStyle(
-                color: currentPage < lastPage ? AppTheme.primary : AppTheme.textSecondary,
+                color: currentPage < lastPage
+                    ? AppTheme.primary
+                    : context.appTextSecondary,
                 fontFamily: textFamily,
                 fontWeight: FontWeight.w600,
               ),
@@ -288,7 +296,11 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  Widget _buildChoiceChip(String label, String textFamily) {
+  Widget _buildChoiceChip(
+    BuildContext context,
+    String label,
+    String textFamily,
+  ) {
     final isSelected = selectedFilter == label;
     return ChoiceChip(
       label: Text(
@@ -299,7 +311,7 @@ class _ProductsPageState extends State<ProductsPage> {
       selectedColor: AppTheme.primary.withValues(alpha: 0.12),
       checkmarkColor: AppTheme.primary,
       labelStyle: TextStyle(
-        color: isSelected ? AppTheme.primary : AppTheme.textSecondary,
+        color: isSelected ? AppTheme.primary : context.appTextSecondary,
         fontWeight: FontWeight.w600,
         fontFamily: textFamily,
       ),

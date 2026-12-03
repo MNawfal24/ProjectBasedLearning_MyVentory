@@ -34,6 +34,8 @@ staf memakai akun yang dibuat admin dari menu **Akun**.
 | Profile | `pages/profile/profile_page.dart` | Akun yang sedang masuk, notifikasi, dan pengaturan |
 
 Registrasi mandiri sudah dihapus. Halaman `register_page.dart` tidak ada lagi.
+Pada detail produk, staf dapat mencatat stok masuk maupun stok keluar melalui
+API yang sama dengan web.
 
 ## Struktur kode
 
@@ -86,6 +88,12 @@ memicu notifikasi. Saat aplikasi aktif, notifikasi ditampilkan sebagai notifikas
 sistem; saat aplikasi di latar belakang atau tertutup, Android menampilkannya
 melalui FCM.
 
+Dashboard web yang sedang terbuka memeriksa peringatan stok setiap 10 detik dan
+menampilkan toast ketika stok turun melewati batas minimum produk. Karena
+notifikasi web ini memakai polling, tab browser harus tetap terbuka. Pergerakan
+stok dari web maupun mobile dicatat melalui `StockLedger`, sehingga penurunan
+dari salah satu aplikasi dapat memicu peringatan di aplikasi lainnya.
+
 Untuk mengaktifkannya:
 
 1. Buat proyek Firebase dan daftarkan aplikasi Android dengan application ID
@@ -103,6 +111,19 @@ Untuk mengaktifkannya:
 
 Push hanya dikirim saat saldo melewati batas, agar satu produk tidak mengirim
 ulang notifikasi untuk setiap perubahan stok selama masih di bawah batas.
+
+## Uji notifikasi lintas perangkat
+
+1. Pastikan laptop server menjalankan backend dengan migrasi terbaru, konfigurasi
+   Firebase aktif, dan alamat backend dapat diakses melalui HTTPS atau jaringan
+   LAN yang sama.
+2. Buat APK baru menggunakan alamat backend tersebut, lalu pasang di HP penguji.
+   HP harus memiliki internet, akun staf, dan izin notifikasi.
+3. Buka dashboard web di laptop penguji dan masuk sebagai admin.
+4. Pilih produk dengan stok di atas batas minimum. Kurangi stok dari web sampai
+   batas terlewati: mobile menerima push. Ulangi dengan mengurangi stok dari
+   mobile: web yang sedang terbuka menampilkan toast dalam paling lama sekitar
+   10 detik.
 
 Prediksi diambil sekali per produk saat halaman prediksi dibuka, lalu disimpan di
 `InventoryStore`. Bila layanan ML belum siap, nilai prediksi menjadi `0` dan

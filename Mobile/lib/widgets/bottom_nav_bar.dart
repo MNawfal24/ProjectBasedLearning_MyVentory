@@ -17,7 +17,7 @@ class AppBottomNavBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -29,30 +29,34 @@ class AppBottomNavBar extends StatelessWidget {
       child: NavigationBar(
         selectedIndex: currentIndex,
         onDestinationSelected: onChanged,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFE8EEFF),
+        backgroundColor: context.appSurface,
+        indicatorColor: AppTheme.primary.withValues(alpha: 0.14),
         surfaceTintColor: AppTheme.primary,
         shadowColor: Colors.transparent,
         elevation: 0,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.dashboard_outlined, color: Color(0xFF64748B)),
+            icon:
+                Icon(Icons.dashboard_outlined, color: context.appTextSecondary),
             selectedIcon: const Icon(Icons.dashboard, color: AppTheme.primary),
             label: 'Dashboard',
           ),
           NavigationDestination(
-            icon: const Icon(Icons.inventory_2_outlined, color: Color(0xFF64748B)),
-            selectedIcon: const Icon(Icons.inventory_2, color: AppTheme.primary),
+            icon: Icon(Icons.inventory_2_outlined,
+                color: context.appTextSecondary),
+            selectedIcon:
+                const Icon(Icons.inventory_2, color: AppTheme.primary),
             label: 'Products',
           ),
           NavigationDestination(
-            icon: const Icon(Icons.insights_outlined, color: Color(0xFF64748B)),
+            icon:
+                Icon(Icons.insights_outlined, color: context.appTextSecondary),
             selectedIcon: const Icon(Icons.insights, color: AppTheme.primary),
             label: 'Prediction',
           ),
           NavigationDestination(
-            icon: const Icon(Icons.person_outline, color: Color(0xFF64748B)),
+            icon: Icon(Icons.person_outline, color: context.appTextSecondary),
             selectedIcon: const Icon(Icons.person, color: AppTheme.primary),
             label: 'Profile',
           ),

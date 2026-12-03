@@ -49,8 +49,8 @@ class _PredictionPageState extends State<PredictionPage> {
         return Container(
           height: MediaQuery.of(context).size.height * 0.75,
           padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: context.appSurface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
@@ -61,7 +61,7 @@ class _PredictionPageState extends State<PredictionPage> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: context.appBorder,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -72,7 +72,7 @@ class _PredictionPageState extends State<PredictionPage> {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+                  color: context.appTextPrimary,
                   fontFamily: textFamily,
                 ),
               ),
@@ -81,7 +81,7 @@ class _PredictionPageState extends State<PredictionPage> {
                 'Predicted demand for the next 7 days across all inventory',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppTheme.textSecondary,
+                  color: context.appTextSecondary,
                   fontFamily: textFamily,
                 ),
               ),
@@ -92,7 +92,7 @@ class _PredictionPageState extends State<PredictionPage> {
                         child: Text(
                           'No products available for prediction',
                           style: TextStyle(
-                            color: AppTheme.textSecondary,
+                            color: context.appTextSecondary,
                             fontFamily: textFamily,
                           ),
                         ),
@@ -102,29 +102,31 @@ class _PredictionPageState extends State<PredictionPage> {
                         itemBuilder: (context, index) {
                           final product = widget.store.allProducts[index];
                           _ensureForecast(product);
-                          final productDemand = widget.store.predictedDemand(product);
-                          
+                          final productDemand =
+                              widget.store.predictedDemand(product);
+
                           return Container(
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF9FAFC),
+                              color: context.appSurfaceAlt,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Colors.grey.shade200),
+                              border: Border.all(color: context.appBorder),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         product.name,
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 15,
-                                          color: AppTheme.textPrimary,
+                                          color: context.appTextPrimary,
                                           fontFamily: textFamily,
                                         ),
                                       ),
@@ -133,7 +135,7 @@ class _PredictionPageState extends State<PredictionPage> {
                                         'Current Stock: ${product.stock} ${product.unit}',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: AppTheme.textSecondary,
+                                          color: context.appTextSecondary,
                                           fontFamily: textFamily,
                                         ),
                                       ),
@@ -141,9 +143,11 @@ class _PredictionPageState extends State<PredictionPage> {
                                   ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 8),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.primary.withValues(alpha: 0.1),
+                                    color:
+                                        AppTheme.primary.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Column(
@@ -162,7 +166,7 @@ class _PredictionPageState extends State<PredictionPage> {
                                         'Predicted',
                                         style: TextStyle(
                                           fontSize: 10,
-                                          color: AppTheme.textSecondary,
+                                          color: context.appTextSecondary,
                                           fontFamily: textFamily,
                                         ),
                                       ),
@@ -184,7 +188,8 @@ class _PredictionPageState extends State<PredictionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+    final textFamily =
+        Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
 
     return AnimatedBuilder(
       animation: widget.store,
@@ -194,14 +199,11 @@ class _PredictionPageState extends State<PredictionPage> {
         // 1. Loading state: jika data produk sedang dimuat dan belum ada produk
         if (_loadingAll && products.isEmpty) {
           return Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFFEAF2FF),
-                  Color(0xFFF5F7FB),
-                ],
+                colors: context.appPageGradient,
               ),
             ),
             child: const SafeArea(
@@ -215,14 +217,11 @@ class _PredictionPageState extends State<PredictionPage> {
         // 2. Empty state: jika data produk kosong
         if (products.isEmpty) {
           return Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFFEAF2FF),
-                  Color(0xFFF5F7FB),
-                ],
+                colors: context.appPageGradient,
               ),
             ),
             child: SafeArea(
@@ -235,7 +234,7 @@ class _PredictionPageState extends State<PredictionPage> {
                       Icon(
                         Icons.inventory_2_outlined,
                         size: 72,
-                        color: AppTheme.textSecondary.withValues(alpha: 0.5),
+                        color: context.appTextSecondary.withValues(alpha: 0.5),
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -243,7 +242,7 @@ class _PredictionPageState extends State<PredictionPage> {
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
+                          color: context.appTextPrimary,
                           fontFamily: textFamily,
                         ),
                       ),
@@ -253,7 +252,7 @@ class _PredictionPageState extends State<PredictionPage> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14,
-                          color: AppTheme.textSecondary,
+                          color: context.appTextSecondary,
                           fontFamily: textFamily,
                         ),
                       ),
@@ -279,14 +278,11 @@ class _PredictionPageState extends State<PredictionPage> {
         _ensureForecast(activeProduct);
 
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFFEAF2FF),
-                Color(0xFFF5F7FB),
-              ],
+              colors: context.appPageGradient,
             ),
           ),
           child: SafeArea(
@@ -300,7 +296,7 @@ class _PredictionPageState extends State<PredictionPage> {
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
+                      color: context.appTextPrimary,
                       fontFamily: textFamily,
                     ),
                   ),
@@ -308,7 +304,7 @@ class _PredictionPageState extends State<PredictionPage> {
                   Text(
                     'Demand forecasting & inventory insights',
                     style: TextStyle(
-                      color: AppTheme.textSecondary,
+                      color: context.appTextSecondary,
                       fontFamily: textFamily,
                     ),
                   ),
@@ -324,7 +320,8 @@ class _PredictionPageState extends State<PredictionPage> {
                         ),
                       ),
                       onPressed: () => _showAllPredictions(context, textFamily),
-                      icon: const Icon(Icons.list_alt_rounded, color: AppTheme.primary),
+                      icon: const Icon(Icons.list_alt_rounded,
+                          color: AppTheme.primary),
                       label: Text(
                         'View All Products Prediction',
                         style: TextStyle(
@@ -342,11 +339,11 @@ class _PredictionPageState extends State<PredictionPage> {
                     decoration: InputDecoration(
                       labelText: 'Select Product',
                       labelStyle: TextStyle(
-                        color: AppTheme.textSecondary,
+                        color: context.appTextSecondary,
                         fontFamily: textFamily,
                       ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: context.appSurface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
                         borderSide: BorderSide.none,
@@ -394,7 +391,7 @@ class _PredictionPageState extends State<PredictionPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.appSurface,
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
@@ -412,7 +409,7 @@ class _PredictionPageState extends State<PredictionPage> {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 17,
-                            color: AppTheme.textPrimary,
+                            color: context.appTextPrimary,
                             fontFamily: textFamily,
                           ),
                         ),
@@ -420,7 +417,7 @@ class _PredictionPageState extends State<PredictionPage> {
                         Text(
                           'Prediksi permintaan dari model ML',
                           style: TextStyle(
-                            color: AppTheme.textSecondary,
+                            color: context.appTextSecondary,
                             fontSize: 12,
                             fontFamily: textFamily,
                           ),
@@ -451,7 +448,7 @@ class _PredictionPageState extends State<PredictionPage> {
                             'Prediksi dihitung model ML di server. Stok dan batas minimum tetap dikelola dari dashboard web.',
                             style: TextStyle(
                               fontSize: 13,
-                              color: AppTheme.textPrimary,
+                              color: context.appTextPrimary,
                               fontFamily: textFamily,
                             ),
                           ),
@@ -514,12 +511,13 @@ class _PredictionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+    final textFamily =
+        Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -531,7 +529,7 @@ class _PredictionCard extends StatelessWidget {
             title,
             style: TextStyle(
               fontSize: 12,
-              color: AppTheme.textSecondary,
+              color: context.appTextSecondary,
               fontFamily: textFamily,
             ),
           ),
@@ -541,14 +539,14 @@ class _PredictionCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 23,
               fontWeight: FontWeight.bold,
-              color: AppTheme.textPrimary,
+              color: context.appTextPrimary,
               fontFamily: textFamily,
             ),
           ),
           Text(
             subtitle,
             style: TextStyle(
-              color: AppTheme.textSecondary,
+              color: context.appTextSecondary,
               fontSize: 11,
               fontFamily: textFamily,
             ),
@@ -558,6 +556,7 @@ class _PredictionCard extends StatelessWidget {
     );
   }
 }
+
 class _DemandChart extends StatelessWidget {
   final List<Map<String, dynamic>> points;
 
@@ -573,7 +572,7 @@ class _DemandChart extends StatelessWidget {
         child: Text(
           'Prediksi harian belum tersedia.',
           style: TextStyle(
-            color: AppTheme.textSecondary,
+            color: context.appTextSecondary,
             fontSize: 12,
             fontFamily: textFamily,
           ),
@@ -585,7 +584,8 @@ class _DemandChart extends StatelessWidget {
       final value = point['predicted_qty'];
       return value is num ? value.toDouble() : 0.0;
     }).toList();
-    final maxValue = values.fold<double>(0, (max, value) => value > max ? value : max);
+    final maxValue =
+        values.fold<double>(0, (max, value) => value > max ? value : max);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -601,7 +601,7 @@ class _DemandChart extends StatelessWidget {
                 '${value.round()}',
                 style: TextStyle(
                   fontSize: 10,
-                  color: AppTheme.textSecondary,
+                  color: context.appTextSecondary,
                   fontFamily: textFamily,
                 ),
               ),
@@ -611,7 +611,8 @@ class _DemandChart extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 5),
                 decoration: BoxDecoration(
                   color: AppTheme.primary.withValues(alpha: 0.75),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(7)),
                 ),
               ),
               const SizedBox(height: 7),
@@ -619,7 +620,7 @@ class _DemandChart extends StatelessWidget {
                 'D${entry.key + 1}',
                 style: TextStyle(
                   fontSize: 10,
-                  color: AppTheme.textSecondary,
+                  color: context.appTextSecondary,
                   fontFamily: textFamily,
                 ),
               ),

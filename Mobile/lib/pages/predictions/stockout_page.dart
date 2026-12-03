@@ -45,9 +45,7 @@ class StockoutPage extends StatelessWidget {
                         ? Icons.warning_amber_rounded
                         : Icons.check_circle_outline,
                     size: 50,
-                    color: risk
-                        ? AppTheme.danger
-                        : AppTheme.secondary,
+                    color: risk ? AppTheme.danger : AppTheme.secondary,
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -63,52 +61,41 @@ class StockoutPage extends StatelessWidget {
                         ? 'Potential stock-out detected'
                         : 'Stock level is sufficient',
                     style: TextStyle(
-                      color: risk
-                          ? AppTheme.danger
-                          : AppTheme.secondary,
+                      color: risk ? AppTheme.danger : AppTheme.secondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
             ),
-
             const SizedBox(height: 18),
-
             _AnalysisRow(
               label: 'Current Stock',
-              value:
-                  '${product.stock} ${product.unit}',
+              value: '${product.stock} ${product.unit}',
             ),
             _AnalysisRow(
               label: 'Predicted Demand',
-              value:
-                  '$demand ${product.unit}',
+              value: '$demand ${product.unit}',
             ),
             _AnalysisRow(
               label: 'Safety Stock',
-              value:
-                  '$safetyStock ${product.unit}',
+              value: '$safetyStock ${product.unit}',
             ),
             _AnalysisRow(
               label: 'Recommended Restock',
-              value:
-                  '$restock ${product.unit}',
+              value: '$restock ${product.unit}',
               highlight: true,
             ),
-
             const SizedBox(height: 20),
-
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.appSurface,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'Calculation',
@@ -121,7 +108,7 @@ class StockoutPage extends StatelessWidget {
                   Text(
                     'Restock = Predicted Demand + Safety Stock - Current Stock',
                     style: TextStyle(
-                      color: Colors.grey.shade700,
+                      color: context.appTextSecondary,
                       height: 1.5,
                     ),
                   ),
@@ -159,26 +146,23 @@ class _AnalysisRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
-        mainAxisAlignment:
-            MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.grey,
+            style: TextStyle(
+              color: context.appTextSecondary,
             ),
           ),
           Text(
             value,
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: highlight
-                  ? AppTheme.primary
-                  : Colors.black,
+              color: highlight ? AppTheme.primary : context.appTextPrimary,
             ),
           ),
         ],

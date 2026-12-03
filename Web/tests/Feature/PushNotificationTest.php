@@ -95,4 +95,62 @@ class PushNotificationTest extends TestCase
 
         $ledger->setMinimum($outlet, $product, 10);
     }
+
+    public function test_mobile_stock_out_creates_a_web_alert_at_the_minimum_threshold(): void
+    {
+        $outlet = Outlet::create(['code' => 'SHOP001', 'name' => 'Toko Utama']);
+        $product = Product::create([
+            'sku' => 'P001',
+            'name' => 'Kopi',
+            'unit' => 'pcs',
+            'sell_price' => 10000,
+        ]);
+        $ledger = app(StockLedger::class);
+        $ledger->record($outlet, $product, 'in', 8);
+        $ledger->setMinimum($outlet, $product, 5);
+
+        Sanctum::actingAs(User::factory()->create(), ['read', 'write']);
+        $this->postJson('/api/v1/stocks/movements', [
+            'outlet_id' => $outlet->id,
+            'product_id' => $product->id,
+            'type' => 'out',
+            'quantity' => 4,
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('stock_alerts', [
+            'outlet_id' => $outlet->id,
+            'product_id' => $product->id,
+            'quantity' => '4.00',
+            'min_quantity' => '5.00',
+        ]);
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin, 'web');
+
+        $this->getJson('/stock/alerts/latest')
+            ->assertOk()
+            ->assertJsonPath('latest_id', 1);
+        $this->getJson('/stock/alerts?after=0')
+            ->assertOk()
+            ->assertJsonPath('data.0.product', 'Kopi')
+            ->assertJsonPath('data.0.quantity', 4)
+            ->assertJsonPath('data.0.min_quantity', 5);
+    }
+
+    public function test_no_web_alert_is_created_without_crossing_the_minimum(): void
+    {
+        $outlet = Outlet::create(['code' => 'SHOP001', 'name' => 'Toko Utama']);
+        $product = Product::create([
+            'sku' => 'P001',
+            'name' => 'Kopi',
+            'unit' => 'pcs',
+            'sell_price' => 10000,
+        ]);
+        $ledger = app(StockLedger::class);
+        $ledger->record($outlet, $product, 'in', 8);
+        $ledger->setMinimum($outlet, $product, 5);
+        $ledger->record($outlet, $product, 'out', 2);
+
+        $this->assertDatabaseCount('stock_alerts', 0);
+    }
 }

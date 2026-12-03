@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Stock;
+use App\Models\StockAlert;
 use App\Models\StockMovement;
 use App\Services\DashboardStats;
 use App\Services\StockLedger;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +20,37 @@ use Inertia\Response;
 
 class StockController extends Controller
 {
+    public function latestAlert(): JsonResponse
+    {
+        return response()->json([
+            'latest_id' => StockAlert::query()->max('id') ?? 0,
+        ]);
+    }
+
+    public function alerts(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'after' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $alerts = StockAlert::query()
+            ->with(['outlet:id,code,name', 'product:id,name,unit'])
+            ->where('id', '>', $data['after'])
+            ->orderBy('id')
+            ->limit(20)
+            ->get()
+            ->map(fn (StockAlert $alert) => [
+                'id' => $alert->id,
+                'outlet' => $alert->outlet->name,
+                'product' => $alert->product->name,
+                'quantity' => (float) $alert->quantity,
+                'min_quantity' => (float) $alert->min_quantity,
+                'unit' => $alert->product->unit,
+            ]);
+
+        return response()->json(['data' => $alerts]);
+    }
+
     public function index(Request $request, DashboardStats $stats): Response
     {
         $outletId = $request->integer('outlet') ?: null;

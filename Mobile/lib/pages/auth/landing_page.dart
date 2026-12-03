@@ -20,7 +20,9 @@ class LandingPage extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppTheme.primary, const Color(0xFF3D69D3)],
+            colors: context.isDarkMode
+                ? const [Color(0xFF111C3B), Color(0xFF1E315F)]
+                : [AppTheme.primary, const Color(0xFF3D69D3)],
           ),
         ),
         child: SafeArea(
@@ -82,8 +84,10 @@ class LandingPage extends StatelessWidget {
                             builder: (_) => LoginPage(
                               auth: auth,
                               onLoginSuccess: () {
-                                if (context.mounted && Navigator.canPop(context)) {
-                                  Navigator.of(context).popUntil((route) => route.isFirst);
+                                if (context.mounted &&
+                                    Navigator.canPop(context)) {
+                                  Navigator.of(context)
+                                      .popUntil((route) => route.isFirst);
                                 }
                               },
                             ),
