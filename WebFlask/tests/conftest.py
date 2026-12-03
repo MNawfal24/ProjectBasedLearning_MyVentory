@@ -1,4 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
+import tempfile
 
 import pytest
 from passlib.hash import bcrypt
@@ -8,9 +10,12 @@ from app.config import Config
 from app.extensions import db
 from app.models import Outlet, Product, Stock, User
 
+TEST_DB_PATH = Path(tempfile.gettempdir()) / "myventory_test.db"
+
 
 class TestConfig(Config):
     RATELIMIT_ENABLED = False
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{TEST_DB_PATH.as_posix()}"
 
 
 @pytest.fixture(scope="session")
@@ -19,7 +24,7 @@ def app():
     with application.app_context():
         db.drop_all()
         db.create_all()
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         outlet = Outlet(code="SHOP001", name="SHOP001", created_at=now, updated_at=now)
         product = Product(
             sku="P001",

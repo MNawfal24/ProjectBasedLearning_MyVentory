@@ -25,7 +25,7 @@ from .services.dashboard_stats import DashboardStats
 from .services.ml_client import MlClient, MlUnavailable
 from .services.sales_recorder import SalesRecorder
 from .services.stock_ledger import StockLedger
-from .utils import f, iso, paginator_props, validation_error
+from .utils import f, iso, paginator_props, utcnow, validation_error
 
 web_api = Blueprint("web_api", __name__, url_prefix="/web-api")
 
@@ -214,7 +214,7 @@ def products_store():
     data, errors = _validate_web_product()
     if errors:
         return validation_error(errors)
-    now = datetime.utcnow()
+    now = utcnow()
     product = Product(
         name=data["name"],
         sku=data.get("sku") or None,
@@ -246,7 +246,7 @@ def products_update(product_id):
     product.unit = data["unit"]
     product.sell_price = data["sell_price"]
     product.is_active = bool(data.get("is_active", True))
-    product.updated_at = datetime.utcnow()
+    product.updated_at = utcnow()
     db.session.commit()
     return jsonify({"message": "Produk diperbarui."})
 
@@ -426,7 +426,7 @@ def stock_rebuild():
     for outlet_id, product_id, balance in balances:
         db.session.query(Stock).filter(
             Stock.outlet_id == outlet_id, Stock.product_id == product_id
-        ).update({"quantity": balance, "updated_at": datetime.utcnow()})
+        ).update({"quantity": balance, "updated_at": utcnow()})
     db.session.commit()
     return jsonify({"message": "Saldo stok dihitung ulang."})
 
@@ -604,7 +604,7 @@ def users_store():
         errors["password"] = ["The password field must be at least 8 characters."]
     if errors:
         return validation_error(errors)
-    now = datetime.utcnow()
+    now = utcnow()
     hashed = passlib_bcrypt.using(rounds=current_app.config["BCRYPT_ROUNDS"]).hash(password)
     db.session.add(
         User(
@@ -631,6 +631,6 @@ def users_password(user_id):
     if len(password) < 8:
         return validation_error({"password": ["The password field must be at least 8 characters."]})
     user.password = passlib_bcrypt.using(rounds=current_app.config["BCRYPT_ROUNDS"]).hash(password)
-    user.updated_at = datetime.utcnow()
+    user.updated_at = utcnow()
     db.session.commit()
     return jsonify({"message": "Kata sandi diperbarui."})

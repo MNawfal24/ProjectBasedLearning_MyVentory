@@ -74,7 +74,7 @@ def test_container_serves_health_and_readiness(container):
     with urllib.request.urlopen(f"{BASE_URL}/api/v1/ready", timeout=10) as response:  # noqa: S310
         body = json.loads(response.read())
     assert body["status"] in ("ready", "not_ready")
-    assert len(body["models"]) == 3
+    assert len(body["models"]) == 1
 
 
 def test_container_serves_swagger_and_openapi(container):
@@ -85,12 +85,10 @@ def test_container_serves_swagger_and_openapi(container):
 
 
 def test_container_predicts_with_bundled_artifacts(container):
-    """The image must carry the model artefacts and load all three of them."""
+    """The image must carry the model artefact and load it."""
     with urllib.request.urlopen(f"{BASE_URL}/api/v1/ready", timeout=10) as response:  # noqa: S310
         ready = json.loads(response.read())
     assert sorted(ready["ready_models"]) == [
-        "demand_forecast",
-        "product_segmentation",
         "sales_forecast",
     ], ready
 

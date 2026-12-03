@@ -5,6 +5,10 @@ from typing import Any
 from flask import jsonify, request
 
 
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 def iso(value: datetime | None) -> str | None:
     if value is None:
         return None
@@ -112,4 +116,4 @@ def message_response(message: str, status: int = 200):
 
 
 def current_year():
-    return datetime.utcnow().year
+    return utcnow().year

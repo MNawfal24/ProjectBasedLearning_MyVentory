@@ -18,7 +18,6 @@ from app.main import create_app  # noqa: E402
 from app.model_registry import registry  # noqa: E402
 
 REAL_ARTIFACTS = REPO_ROOT / "API" / "artifacts"
-FOLDER_ALIASES = {"demand_forecast": "demand_forecast_product"}
 
 
 @pytest.fixture(scope="session")
@@ -68,7 +67,7 @@ def broken_artifact(tmp_path, monkeypatch) -> pathlib.Path:
 
 
 def artifact_dir(model_id: str) -> pathlib.Path:
-    base = REAL_ARTIFACTS / FOLDER_ALIASES.get(model_id, model_id)
+    base = REAL_ARTIFACTS / model_id
     versions = sorted(path for path in base.iterdir() if path.is_dir())
     return versions[-1]
 

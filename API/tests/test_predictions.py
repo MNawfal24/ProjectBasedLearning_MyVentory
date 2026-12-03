@@ -1,16 +1,12 @@
-"""Request validation, response contract and error handling for the three endpoints."""
+"""Request validation, response contract and error handling for the sales endpoint."""
 
 from __future__ import annotations
 
 import pytest
 
 SALES = "/api/v1/sales-forecast"
-DEMAND = "/api/v1/demand-forecast"
-SEGMENTATION = "/api/v1/segmentation"
 
 VALID_SALES = {"outlet": "SHOP001", "horizon_days": 3}
-VALID_DEMAND = {"outlet": "SHOP001", "product": "Friendly Coffee (Ice)", "horizon_days": 3}
-VALID_SEGMENTATION = {"products": ["Chocolate (Gedhe)"]}
 
 
 def require_ready(client, model_id: str) -> None:
@@ -23,8 +19,6 @@ def require_ready(client, model_id: str) -> None:
     ("path", "payload", "model_id"),
     [
         (SALES, VALID_SALES, "sales_forecast"),
-        (DEMAND, VALID_DEMAND, "demand_forecast"),
-        (SEGMENTATION, VALID_SEGMENTATION, "product_segmentation"),
     ],
 )
 def test_response_envelope_is_consistent(client, path, payload, model_id):
@@ -48,13 +42,6 @@ def test_response_envelope_is_consistent(client, path, payload, model_id):
         (SALES, {"outlet": "SHOP001", "horizon_days": 99}),
         (SALES, {"outlet": "SHOP001", "horizon_days": "tujuh"}),
         (SALES, {"outlet": "SHOP001", "horizon_days": 7, "unknown_field": 1}),
-        (DEMAND, {}),
-        (DEMAND, {"outlet": "SHOP001"}),
-        (DEMAND, {"outlet": "SHOP001", "product": "Friendly Coffee (Ice)", "horizon_days": -1}),
-        (SEGMENTATION, {}),
-        (SEGMENTATION, {"products": []}),
-        (SEGMENTATION, {"products": "Chocolate (Gedhe)"}),
-        (SEGMENTATION, {"products": ["Chocolate (Gedhe)"], "unknown_field": 1}),
     ],
 )
 def test_invalid_request_is_rejected_with_422_and_structured_body(client, path, payload):
@@ -70,8 +57,6 @@ def test_invalid_request_is_rejected_with_422_and_structured_body(client, path, 
     ("path", "payload", "model_id"),
     [
         (SALES, {"outlet": "SHOP999", "horizon_days": 2}, "sales_forecast"),
-        (DEMAND, {"outlet": "SHOP001", "product": "Produk Tidak Ada", "horizon_days": 2}, "demand_forecast"),
-        (SEGMENTATION, {"products": ["Produk Tidak Ada"]}, "product_segmentation"),
     ],
 )
 def test_semantically_invalid_input_returns_422_invalid_input(client, path, payload, model_id):

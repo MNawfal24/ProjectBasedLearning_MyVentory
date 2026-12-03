@@ -32,7 +32,7 @@ from .services.dashboard_stats import DashboardStats
 from .services.ml_client import MlClient, MlUnavailable
 from .services.sales_recorder import SalesRecorder
 from .services.stock_ledger import StockLedger
-from .utils import f, paginate_response, validation_error
+from .utils import f, paginate_response, utcnow, validation_error
 
 api_v1 = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 
@@ -85,7 +85,7 @@ def health():
         {
             "status": "ok",
             "database": db.session.get_bind().url.database,
-            "time": datetime.utcnow().replace(microsecond=0).isoformat() + "+00:00",
+            "time": utcnow().replace(microsecond=0).isoformat() + "+00:00",
         }
     )
 
@@ -112,7 +112,7 @@ def login():
         return jsonify({"message": "Akun admin hanya dapat masuk melalui dashboard web."}), 403
 
     plain = secrets.token_hex(20)
-    now = datetime.utcnow()
+    now = utcnow()
     token = PersonalAccessToken(
         tokenable_type="App\\Models\\User",
         tokenable_id=user.id,
@@ -293,7 +293,7 @@ def products_store():
     outlet = _outlet_or_default(data.get("outlet_id"))
     if outlet is None:
         return validation_error({"outlet_id": ["Belum ada outlet. Jalankan seeder terlebih dahulu."]})
-    now = datetime.utcnow()
+    now = utcnow()
     product = Product(
         name=data["name"],
         sku=data.get("sku") or None,
@@ -337,7 +337,7 @@ def products_update(product_id):
             if field == "is_active":
                 value = bool(value)
             setattr(product, field, value)
-    product.updated_at = datetime.utcnow()
+    product.updated_at = utcnow()
     _apply_stock(outlet, product, data, StockLedger())
     db.session.commit()
     sold = db.session.query(func.coalesce(func.sum(TransactionItem.quantity), 0)).filter(
@@ -364,7 +364,7 @@ def products_update_supplier(product_id):
         return validation_error(errors)
     product.supplier_name = (str(data.get("supplier_name") or "").strip() or None) if data.get("supplier_name") not in (None, "") else None
     product.supplier_phone = (str(data.get("supplier_phone") or "").strip() or None) if data.get("supplier_phone") not in (None, "") else None
-    product.updated_at = datetime.utcnow()
+    product.updated_at = utcnow()
     db.session.commit()
     outlet_id = request.args.get("outlet_id", type=int) or _default_outlet_id()
     sold = db.session.query(func.coalesce(func.sum(TransactionItem.quantity), 0)).filter(
@@ -381,8 +381,8 @@ def products_destroy(product_id):
     product = db.session.get(Product, product_id)
     if product is None or product.deleted_at is not None:
         return jsonify({"message": "Not Found"}), 404
-    product.deleted_at = datetime.utcnow()
-    product.updated_at = datetime.utcnow()
+    product.deleted_at = utcnow()
+    product.updated_at = utcnow()
     db.session.commit()
     return jsonify({"message": "Produk dihapus."})
 
@@ -512,7 +512,7 @@ def stocks_rebuild():
     for outlet_id, product_id, balance in balances:
         db.session.query(Stock).filter(
             Stock.outlet_id == outlet_id, Stock.product_id == product_id
-        ).update({"quantity": balance, "updated_at": datetime.utcnow()})
+        ).update({"quantity": balance, "updated_at": utcnow()})
     db.session.commit()
     return jsonify({"message": "Saldo stok dihitung ulang.", "series": len(balances)})
 

@@ -1,9 +1,8 @@
 # MyVentory Smart Inventory API
 
-REST API Flask yang melayani tiga model machine learning Smart Inventory:
-sales forecasting, demand forecasting, dan product segmentation. Setiap model
-punya skema validasi, preprocessing, inference, dan versi sendiri, serta dapat
-gagal dimuat tanpa menghentikan aplikasi.
+REST API Flask yang melayani model machine learning Smart Inventory:
+sales forecasting. Setiap model punya skema validasi, preprocessing, inference,
+dan versi sendiri, serta dapat gagal dimuat tanpa menghentikan aplikasi.
 
 Tidak ada database, Prometheus, Grafana, Redis, atau layanan eksternal lain.
 Metrik teknis disimpan in-memory di dalam proses API.
@@ -50,8 +49,6 @@ Semua endpoint berada di bawah prefix `/api/v1`.
 | Method | Path | Body (contoh) |
 |---|---|---|
 | POST | `/sales-forecast` | `{"outlet": "SHOP001", "horizon_days": 7}` (`outlet: null` = agregat semua outlet) |
-| POST | `/demand-forecast` | `{"product": "Friendly Coffee (Ice)", "horizon_days": 7}` |
-| POST | `/segmentation` | `{"products": ["Chocolate (Gedhe)", "Friendly Coffee (Ice)"]}` |
 
 Setiap response memuat envelope yang sama:
 
@@ -67,9 +64,7 @@ Setiap response memuat envelope yang sama:
 ```
 
 `sales_forecast` mengembalikan deret prediksi, ringkasan, dan 7 hari aktual
-terakhir. `demand_forecast` mengembalikan qty per hari plus saran reorder.
-`segmentation` mengembalikan klaster, label, jarak ke centroid, distribusi, dan
-top 5 produk per segmen.
+terakhir.
 
 ### Sistem, model, dan metrik
 
@@ -77,7 +72,7 @@ top 5 produk per segmen.
 |---|---|---|
 | GET | `/health` | proses API hidup (tidak bergantung artefak) |
 | GET | `/ready` | model yang siap; `503` bila tidak ada model siap |
-| GET | `/models` | daftar ketiga model + status, versi, dan metrik kualitas |
+| GET | `/models` | daftar model + status, versi, dan metrik kualitas |
 | GET | `/models/{model_id}` | identitas, versi, fitur, catatan pelatihan, berkas artefak |
 | GET | `/metrics/` | ringkasan teknis + rincian per model dan per endpoint |
 | GET | `/metrics/models` | metrik teknis per model, dipisah dari metrik kualitas |
@@ -90,8 +85,6 @@ top 5 produk per segmen.
 | model_id | bentuk body | metrik |
 |---|---|---|
 | `sales_forecast` | `{"actuals": [{date, outlet, net_sales}]}` | MAE, RMSE, WAPE + baseline lag-7 |
-| `demand_forecast` | `{"actuals": [{date, outlet, product, qty}]}` | `422 evaluation_not_supported` |
-| `product_segmentation` | `{"products": [...]}` | Silhouette, Davies-Bouldin, label agreement |
 
 Metrik hanya dihitung bila datanya valid. Bila tidak ada baris yang bisa
 dievaluasi, endpoint mengembalikan `422` dengan alasan - bukan angka fiktif.
@@ -104,8 +97,8 @@ out-of-sample tersedia di `GET /api/v1/models/{model_id}`.
 - **Teknis (in-memory).** Jumlah request, sukses/gagal, error rate, latency
   rata-rata/p50/p95, jumlah inference per model, dan versi model. Data hilang
   saat proses restart dan tidak menyimpan isi request/header/data pengguna.
-- **Kualitas (dari pelatihan).** MAE/RMSE/WAPE untuk regresi dan Silhouette/
-  Davies-Bouldin untuk clustering, berasal dari holdout saat pelatihan.
+- **Kualitas (dari pelatihan).** MAE/RMSE/WAPE untuk regresi, berasal dari
+  holdout saat pelatihan.
 
 ## Status HTTP dan format error
 
@@ -138,7 +131,7 @@ cd API && python3 -m pytest
 MYVENTORY_DOCKER_TEST=1 pytest -m docker -v   # build image + uji container
 ```
 
-Cakupan suite: kesehatan/kesiapan, validasi request dan format response ketiga
+Cakupan suite: kesehatan/kesiapan, validasi request dan format response
 endpoint, model yang belum tersedia atau gagal dimuat, konsistensi metrik,
 inference memakai artefak nyata di `API/artifacts`, dan evaluasi memakai data
 aktual dari `ML/data/Transactions.csv`.
@@ -154,15 +147,13 @@ API/
 |   |-- errors.py           # ApiError + subclass, helper request id
 |   |-- metrics.py          # penyimpanan metrik in-memory
 |   |-- schemas.py          # seluruh kontrak request/response
-|   |-- model_registry.py   # pemuatan & status ketiga model
+|   |-- model_registry.py   # pemuatan & status model
 |   |-- routes.py           # seluruh endpoint
 |   `-- models/
 |       |-- base.py             # kontrak ArtifactModel (load artefak, info)
 |       |-- common.py           # helper fitur dan metrik regresi
-|       |-- sales_forecast.py
-|       |-- demand_forecast.py
-|       `-- segmentation.py
-|-- artifacts/              # bundle runtime: sales_forecast, demand_forecast_product, product_segmentation
+|       `-- sales_forecast.py
+|-- artifacts/              # bundle runtime: sales_forecast
 |-- tests/
 |-- pytest.ini
 |-- requirements.txt

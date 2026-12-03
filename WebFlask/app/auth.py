@@ -1,6 +1,5 @@
 import hashlib
 import json
-from datetime import datetime
 from functools import wraps
 
 from flask import g, jsonify, request
@@ -8,6 +7,7 @@ from flask_login import current_user
 
 from .extensions import db
 from .models import PersonalAccessToken, User
+from .utils import utcnow
 
 
 def hash_token(token: str) -> str:
@@ -36,12 +36,12 @@ def token_required(fn):
         token = db.session.get(PersonalAccessToken, token_id_int)
         if token is None or token.token != hash_token(plain):
             return jsonify({"message": "Unauthenticated."}), 401
-        if token.expires_at and token.expires_at < datetime.utcnow():
+        if token.expires_at and token.expires_at < utcnow():
             return jsonify({"message": "Unauthenticated."}), 401
         user = db.session.get(User, token.tokenable_id)
         if user is None:
             return jsonify({"message": "Unauthenticated."}), 401
-        token.last_used_at = datetime.utcnow()
+        token.last_used_at = utcnow()
         db.session.commit()
         g.current_user = user
         g.current_token = token

@@ -8,7 +8,6 @@ These are not mock tests: every case here exercises the estimator loaded from
 from __future__ import annotations
 
 import datetime as dt
-import math
 
 import pytest
 
@@ -58,46 +57,3 @@ def test_sales_forecast_magnitude_is_plausible_against_recent_actuals(client):
     predicted_avg = body["summary"]["average_daily_net_sales"]
     # the holdout WAPE of this model is ~0.05; a 4x band catches a broken feature path
     assert 0.25 * recent_avg < predicted_avg < 4 * recent_avg
-
-
-def test_demand_forecast_returns_qty_and_reorder(client):
-    require_ready(client, "demand_forecast")
-    body = client.post(
-        "/api/v1/demand-forecast",
-        json={"outlet": "SHOP001", "product": "Friendly Coffee (Ice)", "horizon_days": 4},
-    ).get_json()
-    assert len(body["predictions"]) == 4
-    assert all(point["predicted_qty"] >= 0 for point in body["predictions"])
-    expected_reorder = math.ceil(body["summary"]["total_predicted_qty"] / body["horizon_days"] * 7)
-    assert body["summary"]["suggested_reorder_qty"] == pytest.approx(expected_reorder, abs=1)
-    assert body["summary"]["unit_price_used"] == 0.0
-
-
-def test_segmentation_assigns_labels_and_top_products(client):
-    require_ready(client, "product_segmentation")
-    body = client.post(
-        "/api/v1/segmentation",
-        json={"products": ["Chocolate (Gedhe)", "Friendly Coffee (Ice)"]},
-    ).get_json()
-    assert body["n_products"] == 2
-    assert [item["product"] for item in body["assignments"]] == ["Chocolate (Gedhe)", "Friendly Coffee (Ice)"]
-    for item in body["assignments"]:
-        assert isinstance(item["cluster"], int)
-        assert item["label"]
-        assert item["distance_to_centroid"] >= 0
-        assert item["profile"]
-    assert sum(body["cluster_distribution"].values()) == 2
-    assert body["clusters_reference"]
-    assert set(body["top_products"]) == {"Best Seller", "Regular Seller", "Seasonal Product", "Slow Moving"}
-    for products in body["top_products"].values():
-        assert len(products) <= 5
-
-
-def test_segmentation_ignores_batch_order(client):
-    require_ready(client, "product_segmentation")
-    low = "Chocolate (Gedhe)"
-    high = "Friendly Coffee (Ice)"
-    forward = client.post("/api/v1/segmentation", json={"products": [low, high]}).get_json()["assignments"]
-    backward = client.post("/api/v1/segmentation", json={"products": [high, low]}).get_json()["assignments"]
-    assert forward[0]["cluster"] == backward[1]["cluster"]
-    assert forward[1]["cluster"] == backward[0]["cluster"]

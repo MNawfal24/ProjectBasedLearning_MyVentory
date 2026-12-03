@@ -10,6 +10,7 @@ from sqlalchemy import func
 
 from .extensions import db
 from .models import Outlet, Product, Stock, StockMovement, Transaction, TransactionItem, User
+from .utils import utcnow
 
 
 def _round(value, places: int = 2) -> float:
@@ -105,7 +106,7 @@ class TransactionImportSeeder:
     def _create_products(self, stats: dict[str, dict]) -> dict[str, Product]:
         skus = self._skus()
         products = {}
-        now = datetime.utcnow()
+        now = utcnow()
         for name in sorted(stats):
             product = Product(
                 sku=skus.get(name),
@@ -125,7 +126,7 @@ class TransactionImportSeeder:
 
     def _create_outlets(self, codes: list[str]) -> dict[str, Outlet]:
         outlets = {}
-        now = datetime.utcnow()
+        now = utcnow()
         for code in sorted(codes):
             outlet = Outlet(code=code, name=code, created_at=now, updated_at=now)
             db.session.add(outlet)
@@ -150,7 +151,7 @@ class TransactionImportSeeder:
             handle.close()
 
     def _insert_batch(self, rows: list[list[str]], products: dict[str, Product], outlets: dict[str, Outlet]) -> None:
-        now = datetime.utcnow()
+        now = utcnow()
         transactions = []
         lines_by_receipt = {}
         for row in rows:
@@ -225,7 +226,7 @@ class StockImportSeeder:
         products = {product.name: product for product in db.session.query(Product).all()}
         movements = 0
         rows = 0
-        now = datetime.utcnow()
+        now = utcnow()
 
         for key, numbers in lines.items():
             outlet_code, item_id = key.split("|", 1)
@@ -398,15 +399,15 @@ def seed_admin() -> None:
             email=email,
             password=hashed,
             role=User.ROLE_ADMIN,
-            created_at=datetime.utcnow(),
-            updated_at=datetime.utcnow(),
+            created_at=utcnow(),
+            updated_at=utcnow(),
         )
         db.session.add(user)
     else:
         user.name = current_app.config["MYVENTORY_ADMIN_NAME"]
         user.password = hashed
         user.role = User.ROLE_ADMIN
-        user.updated_at = datetime.utcnow()
+        user.updated_at = utcnow()
     db.session.commit()
 
 

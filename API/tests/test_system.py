@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.model_registry import MODEL_CLASSES
 
-EXPECTED_MODELS = {"sales_forecast", "demand_forecast", "product_segmentation"}
+EXPECTED_MODELS = {"sales_forecast"}
 
 
 def test_model_ids_match_contract():
@@ -26,7 +26,7 @@ def test_health_echoes_incoming_request_id(client):
     assert response.get_json()["request_id"] == "trace-123"
 
 
-def test_ready_lists_all_three_models_with_status(client):
+def test_ready_lists_all_models_with_status(client):
     response = client.get("/api/v1/ready")
     assert response.status_code in (200, 503)
     body = response.get_json()
@@ -52,7 +52,7 @@ def test_models_endpoint_lists_status_and_quality(client):
     response = client.get("/api/v1/models")
     assert response.status_code == 200
     body = response.get_json()
-    assert body["total_models"] == 3
+    assert body["total_models"] == 1
     assert body["ready_models"] == len([m for m in body["models"] if m["status"] == "ready"])
     for entry in body["models"]:
         assert {"model_id", "status", "task", "quality", "trained_at"} <= set(entry)
@@ -84,8 +84,6 @@ def test_openapi_documents_every_prediction_endpoint(client):
     paths = schema["paths"]
     for path in (
         "/api/v1/sales-forecast",
-        "/api/v1/demand-forecast",
-        "/api/v1/segmentation",
         "/api/v1/health",
         "/api/v1/ready",
         "/api/v1/models",

@@ -1,9 +1,13 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash
 
 from .extensions import db
+
+# Postgres keeps BIGSERIAL; SQLite (used by the test suite) needs plain INTEGER
+# to get an auto-incrementing primary key.
+ID_TYPE = db.BigInteger().with_variant(db.Integer, "sqlite")
 
 
 class User(UserMixin, db.Model):
@@ -12,7 +16,7 @@ class User(UserMixin, db.Model):
     ROLE_ADMIN = "admin"
     ROLE_USER = "user"
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(ID_TYPE, primary_key=True)
     name = db.Column(db.String(255), nullable=False)
     email = db.Column(db.String(255), nullable=False, unique=True)
     email_verified_at = db.Column(db.DateTime, nullable=True)
@@ -40,7 +44,7 @@ class User(UserMixin, db.Model):
 class Outlet(db.Model):
     __tablename__ = "outlets"
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(ID_TYPE, primary_key=True)
     code = db.Column(db.String(32), nullable=False, unique=True)
     name = db.Column(db.String(255), nullable=False)
     city = db.Column(db.String(255), nullable=True)
@@ -51,7 +55,7 @@ class Outlet(db.Model):
 class Product(db.Model):
     __tablename__ = "products"
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(ID_TYPE, primary_key=True)
     sku = db.Column(db.String(32), nullable=True, unique=True)
     name = db.Column(db.String(255), nullable=False, unique=True)
     category = db.Column(db.String(48), nullable=True)
@@ -69,7 +73,7 @@ class Product(db.Model):
 class Stock(db.Model):
     __tablename__ = "stocks"
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(ID_TYPE, primary_key=True)
     outlet_id = db.Column(db.BigInteger, db.ForeignKey("outlets.id", ondelete="CASCADE"), nullable=False)
     product_id = db.Column(db.BigInteger, db.ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
     quantity = db.Column(db.Numeric(12, 2), nullable=False, default=0)
@@ -90,7 +94,7 @@ class StockMovement(db.Model):
 
     TYPES = ("in", "out", "adjustment", "sale")
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(ID_TYPE, primary_key=True)
     outlet_id = db.Column(db.BigInteger, db.ForeignKey("outlets.id", ondelete="CASCADE"), nullable=False)
     product_id = db.Column(db.BigInteger, db.ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
     type = db.Column(db.String(16), nullable=False)
@@ -108,7 +112,7 @@ class StockMovement(db.Model):
 class Transaction(db.Model):
     __tablename__ = "transactions"
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(ID_TYPE, primary_key=True)
     outlet_id = db.Column(db.BigInteger, db.ForeignKey("outlets.id", ondelete="CASCADE"), nullable=False)
     receipt_number = db.Column(db.String(64), nullable=True, unique=True)
     occurred_at = db.Column(db.DateTime, nullable=False)
@@ -132,7 +136,7 @@ class Transaction(db.Model):
 class TransactionItem(db.Model):
     __tablename__ = "transaction_items"
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(ID_TYPE, primary_key=True)
     transaction_id = db.Column(
         db.BigInteger, db.ForeignKey("transactions.id", ondelete="CASCADE"), nullable=False
     )
@@ -151,7 +155,7 @@ class TransactionItem(db.Model):
 class PersonalAccessToken(db.Model):
     __tablename__ = "personal_access_tokens"
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(ID_TYPE, primary_key=True)
     tokenable_type = db.Column(db.String(255), nullable=False)
     tokenable_id = db.Column(db.BigInteger, nullable=False)
     name = db.Column(db.Text, nullable=False)
@@ -164,4 +168,4 @@ class PersonalAccessToken(db.Model):
 
 
 def now() -> datetime:
-    return datetime.utcnow()
+    return datetime.now(timezone.utc).replace(tzinfo=None)
