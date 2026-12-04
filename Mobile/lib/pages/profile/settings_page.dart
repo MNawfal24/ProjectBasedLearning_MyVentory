@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:myventory/core/settings/app_settings.dart';
-import 'package:myventory/data/mock_data.dart';
+import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/widgets/app_theme.dart';
 import 'notifications_page.dart';
 

@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:myventory/core/app_state.dart';
 import 'package:myventory/core/controllers/auth_controller.dart';
-import 'data/mock_data.dart';
+import 'data/inventory_store.dart';
 import 'pages/auth/landing_page.dart';
 import 'pages/dashboard/dashboard_page.dart';
 import 'pages/products/products_page.dart';
-import 'pages/predictions/prediction_page.dart';
 import 'pages/profile/profile_page.dart';
 import 'widgets/app_theme.dart';
 import 'widgets/bottom_nav_bar.dart';
@@ -143,7 +142,6 @@ class _AppShellState extends State<AppShell> {
         },
       ),
       ProductsPage(store: widget.store),
-      PredictionPage(store: widget.store),
       ProfilePage(
         store: widget.store,
         auth: authController,

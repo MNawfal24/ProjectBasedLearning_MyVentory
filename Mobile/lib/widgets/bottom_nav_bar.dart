@@ -47,11 +47,6 @@ class AppBottomNavBar extends StatelessWidget {
             label: 'Products',
           ),
           NavigationDestination(
-            icon: const Icon(Icons.insights_outlined, color: Color(0xFF64748B)),
-            selectedIcon: const Icon(Icons.insights, color: AppTheme.primary),
-            label: 'Prediction',
-          ),
-          NavigationDestination(
             icon: const Icon(Icons.person_outline, color: Color(0xFF64748B)),
             selectedIcon: const Icon(Icons.person, color: AppTheme.primary),
             label: 'Profile',
