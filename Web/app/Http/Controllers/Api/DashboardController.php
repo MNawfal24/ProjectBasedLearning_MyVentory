@@ -15,9 +15,11 @@ class DashboardController extends Controller
     {
         $days = $request->integer('days', 30);
         $days = in_array($days, DashboardStats::PERIODS, true) ? $days : 30;
-        // Samakan cakupan dengan endpoint produk: bila outlet tidak diminta,
-        // pakai outlet default (pertama) supaya angka low stock/stok konsisten.
-        $outletId = $request->integer('outlet_id') ?: Outlet::query()->orderBy('id')->value('id');
+        // outlet_id=all -> agregat semua outlet (sama dengan dashboard web).
+        // Tanpa parameter: pakai outlet default (pertama), sama dengan endpoint produk.
+        $outletId = $request->query('outlet_id') === 'all'
+            ? null
+            : ($request->integer('outlet_id') ?: Outlet::query()->orderBy('id')->value('id'));
 
         return response()->json([
             'stats' => $stats->build($days, $outletId),

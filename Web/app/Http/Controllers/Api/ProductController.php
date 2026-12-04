@@ -20,11 +20,13 @@ class ProductController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        $outletId = $request->integer('outlet_id') ?: $this->defaultOutletId();
+        // outlet_id=all -> stok dijumlahkan dari seluruh outlet (tanpa outlet tunggal).
+        $aggregate = $this->isAllOutlets($request);
+        $outletId = $aggregate ? null : ($request->integer('outlet_id') ?: $this->defaultOutletId());
 
         $query = Product::query()
             ->withSum('items as sold_quantity', 'quantity')
-            ->with(['stocks' => fn ($query) => $query->where('outlet_id', $outletId)]);
+            ->with(['stocks' => fn ($query) => $aggregate ? $query : $query->where('outlet_id', $outletId)]);
 
         if ($search = $request->string('search')->trim()->toString()) {
             $query->where(function ($query) use ($search) {
@@ -72,6 +74,13 @@ class ProductController extends Controller
 
     public function show(Request $request, Product $product): ProductResource
     {
+        if ($this->isAllOutlets($request)) {
+            $product->loadSum('items as sold_quantity', 'quantity');
+            $product->load('stocks');
+
+            return new ProductResource($product);
+        }
+
         $outletId = $request->integer('outlet_id') ?: $this->defaultOutletId();
 
         return new ProductResource($this->loadProduct($product, $outletId));
@@ -131,6 +140,12 @@ class ProductController extends Controller
         // Pastikan baris stok dasar untuk outlet ini selalu tersedia tanpa menimpa quantity.
         $ledger->stockRow($outlet, $product);
 
+        // Batas minimum disimpan sendiri: update dari mobile hanya mengirim min_stock
+        // tanpa 'stock', dan sebelumnya perubahan itu hilang karena early return.
+        if (array_key_exists('min_stock', $data) && $data['min_stock'] !== null) {
+            $ledger->setMinimum($outlet, $product, (float) $data['min_stock']);
+        }
+
         if (! array_key_exists('stock', $data) || $data['stock'] === null) {
             return;
         }
@@ -153,10 +168,11 @@ class ProductController extends Controller
                 'Penyesuaian stok dari form produk.',
             );
         }
+    }
 
-        if (array_key_exists('min_stock', $data) && $data['min_stock'] !== null) {
-            $ledger->setMinimum($outlet, $product, (float) $data['min_stock']);
-        }
+    private function isAllOutlets(Request $request): bool
+    {
+        return $request->query('outlet_id') === 'all';
     }
 
     private function loadProduct(Product $product, ?int $outletId): Product

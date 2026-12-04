@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:myventory/data/mock_data.dart';
 import 'package:myventory/widgets/app_theme.dart';
+import 'package:myventory/widgets/outlet_selector.dart';
 import 'package:myventory/widgets/product_card.dart';
 import 'package:myventory/features/product/presentation/pages/product_detail_page.dart';
 
@@ -56,14 +57,14 @@ class _ProductsPageState extends State<ProductsPage> {
           final matchesSearch = product.name.toLowerCase().contains(search);
           
           bool matchesFilter = true;
+          // Sama dengan Dashboard: Low Stock = stok <= minimum (termasuk habis),
+          // Sold Stock = habis, Safe Stock = di atas minimum.
           if (selectedFilter == 'Low Stock') {
             matchesFilter = product.isLowStock;
           } else if (selectedFilter == 'Safe Stock') {
-            // Sesuaikan kondisi safe stock jika ada propertinya, contoh: stock di atas batas minimum
-            matchesFilter = !product.isLowStock && product.stock > 0;
+            matchesFilter = !product.isLowStock;
           } else if (selectedFilter == 'Sold Stock') {
-            // Sesuaikan kondisi sold/out of stock jika ada propertinya (misal stock == 0)
-            matchesFilter = product.stock == 0;
+            matchesFilter = product.stock <= 0;
           }
 
           return matchesSearch && matchesFilter;
@@ -106,7 +107,9 @@ class _ProductsPageState extends State<ProductsPage> {
                             ),
                             const SizedBox(height: 5),
                             Text(
-                              'Stok dan harga dari dashboard',
+                              widget.store.isAllOutlets
+                                  ? 'Stok gabungan semua outlet'
+                                  : 'Stok outlet ${widget.store.selectedOutletLabel}',
                               style: TextStyle(
                                 color: AppTheme.textSecondary,
                                 fontFamily: textFamily,
@@ -114,6 +117,7 @@ class _ProductsPageState extends State<ProductsPage> {
                             ),
                           ],
                         ),
+                        OutletSelector(store: widget.store),
                       ],
                     ),
                     const SizedBox(height: 20),

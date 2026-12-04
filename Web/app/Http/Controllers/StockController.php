@@ -23,7 +23,7 @@ class StockController extends Controller
         $outletId = $request->integer('outlet') ?: null;
         $status = $request->string('status')->toString();
 
-        $query = Stock::query()->with(['outlet:id,code', 'product:id,name,unit,sku']);
+        $query = Stock::query()->whereHas('product')->with(['outlet:id,code', 'product:id,name,unit,sku']);
 
         if ($outletId) {
             $query->where('outlet_id', $outletId);
@@ -43,6 +43,7 @@ class StockController extends Controller
         // would show a single bar and say nothing.
         $overview = $this->overview(
             Stock::query()
+                ->whereHas('product')
                 ->with('outlet:id,code')
                 ->when($outletId, fn ($builder) => $builder->where('outlet_id', $outletId))
                 ->get(),

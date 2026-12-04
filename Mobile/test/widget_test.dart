@@ -87,13 +87,13 @@ class FakeInventoryStore extends InventoryStore {
   Future<void> loadAllProducts({String? outletId}) async {}
 
   @override
-  Future<void> fetchDemand(Product product) async {}
+  Future<void> loadAggregateProducts() async {}
 
   @override
-  int predictedDemand(Product product) => 0;
+  Future<void> fetchDemandForecast(Product product, {bool force = false}) async {}
 
   @override
-  int recommendedRestock(Product product) => 0;
+  Future<void> fetchSalesForecast({String? outletId, int horizonDays = 7}) async {}
 
   @override
   Future<Map<String, dynamic>> fetchDashboardSummary({

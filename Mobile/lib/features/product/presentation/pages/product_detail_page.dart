@@ -47,7 +47,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }
 
   Widget _buildScaffold(BuildContext context, Product product) {
-    final bool isOutOfStock = product.stock == 0;
+    final bool isOutOfStock = product.stock <= 0;
+    final outletCode = (widget.store?.isAllOutlets ?? false)
+        ? 'Semua Outlet'
+        : widget.store?.outletCode(product.outletId);
     final bool isLowStock = !isOutOfStock && product.isLowStock;
 
     String stockLabel;
@@ -78,7 +81,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               children: [
                 Expanded(
                   child: _InfoCard(
-                    title: 'Current Stock',
+                    title: outletCode == null ? 'Current Stock' : 'Stock • $outletCode',
                     value: '${product.stock} ${product.unit}',
                     icon: Icons.inventory_2_outlined,
                   ),

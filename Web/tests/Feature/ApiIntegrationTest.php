@@ -283,4 +283,120 @@ class ApiIntegrationTest extends TestCase
             'sell_price' => 12000,
         ], ['Authorization' => "Bearer {$token}"])->assertCreated();
     }
+
+    public function test_min_stock_update_without_stock_is_saved(): void
+    {
+        $token = $this->token();
+        $headers = ['Authorization' => "Bearer {$token}"];
+        $outlet = Outlet::query()->create(['code' => 'SHOP001', 'name' => 'Main']);
+
+        $id = $this->postJson('/api/v1/products', [
+            'name' => 'Chamomile',
+            'unit' => 'Box',
+            'sell_price' => 20000,
+            'stock' => 9,
+            'min_stock' => 2,
+            'outlet_id' => $outlet->id,
+        ], $headers)->assertCreated()->json('data.id');
+
+        // Mobile hanya mengirim min_stock saat mengubah batas minimum.
+        $this->patchJson("/api/v1/products/{$id}", [
+            'min_stock' => 6,
+            'outlet_id' => $outlet->id,
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.min_stock', 6)
+            ->assertJsonPath('data.stock', 9);
+    }
+
+    public function test_product_stock_is_scoped_to_the_requested_outlet(): void
+    {
+        $token = $this->token();
+        $headers = ['Authorization' => "Bearer {$token}"];
+        $first = Outlet::query()->create(['code' => 'SHOP001', 'name' => 'One']);
+        $third = Outlet::query()->create(['code' => 'SHOP003', 'name' => 'Three']);
+
+        $id = $this->postJson('/api/v1/products', [
+            'name' => 'Chamomile',
+            'unit' => 'Box',
+            'sell_price' => 20000,
+            'stock' => 9,
+            'min_stock' => 2,
+            'outlet_id' => $first->id,
+        ], $headers)->assertCreated()->json('data.id');
+
+        $this->getJson("/api/v1/products?outlet_id={$first->id}", $headers)
+            ->assertOk()
+            ->assertJsonPath('data.0.stock', 9);
+
+        // Outlet lain punya baris stok sendiri: belum ada saldo = 0, bukan 9.
+        $this->getJson("/api/v1/products?outlet_id={$third->id}", $headers)
+            ->assertOk()
+            ->assertJsonPath('data.0.stock', 0)
+            ->assertJsonPath('data.0.outlet_id', $third->id);
+
+        $this->assertNotNull($id);
+    }
+
+    public function test_dashboard_summary_ignores_stock_of_deleted_products(): void
+    {
+        $token = $this->token();
+        $headers = ['Authorization' => "Bearer {$token}"];
+        $outlet = Outlet::query()->create(['code' => 'SHOP001', 'name' => 'Main']);
+
+        $id = $this->postJson('/api/v1/products', [
+            'name' => 'Chamomile',
+            'unit' => 'Box',
+            'sell_price' => 20000,
+            'stock' => 0,
+            'min_stock' => 3,
+            'outlet_id' => $outlet->id,
+        ], $headers)->assertCreated()->json('data.id');
+
+        $this->getJson("/api/v1/dashboard/summary?outlet_id={$outlet->id}", $headers)
+            ->assertOk()
+            ->assertJsonPath('stats.inventory.low_stock_count', 1);
+
+        $this->deleteJson("/api/v1/products/{$id}", [], $headers)->assertOk();
+
+        // Sebelumnya endpoint ini error karena stok milik produk terhapus masih terbaca.
+        $this->getJson("/api/v1/dashboard/summary?outlet_id={$outlet->id}", $headers)
+            ->assertOk()
+            ->assertJsonPath('stats.inventory.low_stock_count', 0)
+            ->assertJsonCount(0, 'stats.low_stock');
+    }
+
+    public function test_all_outlets_mode_sums_stock_across_outlets(): void
+    {
+        $token = $this->token();
+        $headers = ['Authorization' => "Bearer {$token}"];
+        $first = Outlet::query()->create(['code' => 'SHOP001', 'name' => 'One']);
+        $third = Outlet::query()->create(['code' => 'SHOP003', 'name' => 'Three']);
+
+        $id = $this->postJson('/api/v1/products', [
+            'name' => 'Chamomile',
+            'unit' => 'Box',
+            'sell_price' => 20000,
+            'stock' => 9,
+            'min_stock' => 2,
+            'outlet_id' => $first->id,
+        ], $headers)->assertCreated()->json('data.id');
+
+        $this->patchJson("/api/v1/products/{$id}", [
+            'stock' => 4,
+            'min_stock' => 3,
+            'outlet_id' => $third->id,
+        ], $headers)->assertOk();
+
+        $this->getJson('/api/v1/products?outlet_id=all', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.0.stock', 13)
+            ->assertJsonPath('data.0.min_stock', 5)
+            ->assertJsonPath('data.0.outlet_id', null);
+
+        $this->getJson("/api/v1/dashboard/summary?outlet_id=all", $headers)
+            ->assertOk()
+            ->assertJsonPath('filters.outlet_id', null)
+            ->assertJsonPath('stats.inventory.units_on_hand', 13);
+    }
 }
