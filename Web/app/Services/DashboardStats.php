@@ -68,9 +68,11 @@ class DashboardStats
                 'products' => Product::query()->where('is_active', true)->count(),
                 'outlets' => Outlet::query()->count(),
                 'units_on_hand' => (float) Stock::query()
+                    ->whereHas('product')
                     ->when($outletId, fn (Builder $query) => $query->where('outlet_id', $outletId))
                     ->sum('quantity'),
                 'low_stock_count' => Stock::query()
+                    ->whereHas('product')
                     ->when($outletId, fn (Builder $query) => $query->where('outlet_id', $outletId))
                     ->whereColumn('quantity', '<=', 'min_quantity')
                     ->count(),
@@ -283,6 +285,7 @@ class DashboardStats
     private function lowStock(?int $outletId): array
     {
         return Stock::query()
+            ->whereHas('product')
             ->when($outletId, fn (Builder $query) => $query->where('outlet_id', $outletId))
             ->whereColumn('quantity', '<=', 'min_quantity')
             ->with(['outlet:id,code,name', 'product:id,name,unit'])

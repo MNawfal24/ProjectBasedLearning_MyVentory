@@ -17,14 +17,15 @@ class PredictionController extends Controller
     public function salesForecast(Request $request, MlClient $ml): JsonResponse
     {
         $data = $request->validate([
-            'outlet_id' => ['required', 'integer', Rule::exists('outlets', 'id')],
+            // Kosong = agregat seluruh outlet (sama dengan dashboard web).
+            'outlet_id' => ['nullable', 'integer', Rule::exists('outlets', 'id')],
             'horizon_days' => ['nullable', 'integer', 'between:1,14'],
         ]);
 
-        $outlet = Outlet::query()->findOrFail($data['outlet_id']);
+        $outlet = isset($data['outlet_id']) ? Outlet::query()->findOrFail($data['outlet_id']) : null;
 
         return $this->forward($ml, '/sales-forecast', [
-            'outlet' => $outlet->code,
+            'outlet' => $outlet?->code,
             'horizon_days' => (int) ($data['horizon_days'] ?? 7),
         ]);
     }
@@ -32,42 +33,19 @@ class PredictionController extends Controller
     public function demandForecast(Request $request, MlClient $ml): JsonResponse
     {
         $data = $request->validate([
-            'outlet_id' => ['required', 'integer', Rule::exists('outlets', 'id')],
+            // Model demand memprediksi total semua outlet per produk; outlet opsional.
+            'outlet_id' => ['nullable', 'integer', Rule::exists('outlets', 'id')],
             'product_id' => ['required', 'integer', Rule::exists('products', 'id')],
             'horizon_days' => ['nullable', 'integer', 'between:1,14'],
         ]);
 
-        $outlet = Outlet::query()->findOrFail($data['outlet_id']);
+        $outlet = isset($data['outlet_id']) ? Outlet::query()->findOrFail($data['outlet_id']) : null;
         $product = Product::query()->findOrFail($data['product_id']);
 
         return $this->forward($ml, '/demand-forecast', [
-            'outlet' => $outlet->code,
+            'outlet' => $outlet?->code,
             'product' => $product->name,
             'horizon_days' => (int) ($data['horizon_days'] ?? 7),
-        ]);
-    }
-
-    public function stockPrediction(Request $request, MlClient $ml): JsonResponse
-    {
-        $data = $request->validate([
-            'outlet_id' => ['required', 'integer', Rule::exists('outlets', 'id')],
-            'product_id' => ['required', 'integer', Rule::exists('products', 'id')],
-            'horizon_days' => ['nullable', 'integer', 'between:1,14'],
-        ]);
-
-        $outlet = Outlet::query()->findOrFail($data['outlet_id']);
-        $product = Product::query()->findOrFail($data['product_id']);
-
-        $available = (float) (Stock::query()
-            ->where('outlet_id', $outlet->id)
-            ->where('product_id', $product->id)
-            ->value('quantity') ?? 0);
-
-        return $this->forward($ml, '/stock-prediction', [
-            'outlet' => $outlet->code,
-            'product' => $product->sku,
-            'horizon_days' => (int) ($data['horizon_days'] ?? 7),
-            'available_stock' => $available,
         ]);
     }
 

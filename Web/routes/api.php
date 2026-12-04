@@ -37,7 +37,6 @@ Route::prefix('v1')->name('api.')->group(function () {
             Route::get('dashboard/summary', [DashboardController::class, 'summary']);
             Route::get('predictions/sales-forecast', [PredictionController::class, 'salesForecast']);
             Route::get('predictions/demand-forecast', [PredictionController::class, 'demandForecast']);
-            Route::get('predictions/stock', [PredictionController::class, 'stockPrediction']);
         });
 
         // Staff accounts used by the mobile app may record incoming stock so a
