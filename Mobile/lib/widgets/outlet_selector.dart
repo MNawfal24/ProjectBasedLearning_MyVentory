@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:myventory/data/mock_data.dart';
+import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/widgets/app_theme.dart';
 
 /// Pemilih outlet. Stok disimpan per outlet, jadi angka stok di Dashboard dan

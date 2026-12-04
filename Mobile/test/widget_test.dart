@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:myventory/app.dart';
 import 'package:myventory/core/controllers/auth_controller.dart';
-import 'package:myventory/data/mock_data.dart';
+import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/features/auth/domain/auth_repository.dart';
 import 'package:myventory/features/product/domain/entities/product.dart';
 
@@ -90,10 +90,12 @@ class FakeInventoryStore extends InventoryStore {
   Future<void> loadAggregateProducts() async {}
 
   @override
-  Future<void> fetchDemandForecast(Product product, {bool force = false}) async {}
+  Future<void> fetchDemandForecast(Product product,
+      {bool force = false}) async {}
 
   @override
-  Future<void> fetchSalesForecast({String? outletId, int horizonDays = 7}) async {}
+  Future<void> fetchSalesForecast(
+      {String? outletId, int horizonDays = 7}) async {}
 
   @override
   Future<Map<String, dynamic>> fetchDashboardSummary({
@@ -135,6 +137,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Prediction'), findsNothing);
 
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();

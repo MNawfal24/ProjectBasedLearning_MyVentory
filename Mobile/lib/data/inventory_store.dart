@@ -37,6 +37,9 @@ class InventoryStore extends ChangeNotifier {
   Map<String, dynamic>? _salesForecast;
   bool _salesForecastLoading = false;
   String? _salesForecastError;
+  String? _salesForecastOutletId;
+  bool _salesForecastScopeInitialized = false;
+  int _salesForecastRequestVersion = 0;
 
   List<OutletInfo> get outlets => List.unmodifiable(_outlets);
 
@@ -72,8 +75,8 @@ class InventoryStore extends ChangeNotifier {
 
   List<Product> get products => _products;
 
-  /// Daftar lengkap (semua halaman) khusus halaman Prediction, terpisah dari
-  /// `products` agar paginasi halaman Products tidak terganggu.
+  /// Daftar lengkap untuk hitungan ringkasan Dashboard, terpisah dari daftar
+  /// berpaginasi agar halaman Products tetap ringan.
   List<Product> get allProducts => _allProducts;
 
   /// Produk untuk cakupan aktif. Memakai daftar lengkap bila sudah dimuat supaya
@@ -93,7 +96,7 @@ class InventoryStore extends ChangeNotifier {
   int get totalStock =>
       _scopeProducts.fold(0, (sum, product) => sum + product.stock);
 
-  /// Produk dengan stok gabungan semua outlet (dipakai halaman Prediction).
+  /// Produk dengan stok gabungan semua outlet.
   List<Product> get aggregateProducts =>
       isAllOutlets && _allProducts.isNotEmpty ? _allProducts : _aggregateProducts;
 
@@ -127,17 +130,30 @@ class InventoryStore extends ChangeNotifier {
     try {
       await _ensureOutlets();
       // Selalu kirim outlet eksplisit supaya angka stok sama di semua layar.
-      final response = await sl.productRemoteDataSource.getProductsPaged(
-        page: page,
+      final requestedPage = page < 1 ? 1 : page;
+      var response = await sl.productRemoteDataSource.getProductsPaged(
+        page: requestedPage,
         outletId: outletId ?? _selectedOutletId,
       );
-      
+      var lastPage =
+          (response['last_page'] as int? ?? 1).clamp(1, 0x7fffffff).toInt();
+      if (requestedPage > lastPage) {
+        response = await sl.productRemoteDataSource.getProductsPaged(
+          page: lastPage,
+          outletId: outletId ?? _selectedOutletId,
+        );
+        lastPage = (response['last_page'] as int? ?? lastPage)
+            .clamp(1, 0x7fffffff)
+            .toInt();
+      }
+
       _products
         ..clear()
         ..addAll(response['data']);
-        
-      _currentPage = response['current_page'];
-      _lastPage = response['last_page'];
+      _currentPage = (response['current_page'] as int? ?? requestedPage)
+          .clamp(1, lastPage)
+          .toInt();
+      _lastPage = lastPage;
     } catch (e) {
       _error = ApiClient.errorFrom(e).message;
     } finally {
@@ -210,8 +226,7 @@ class InventoryStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Muat seluruh produk dari semua halaman. Dipakai halaman Prediction yang
-  /// butuh daftar lengkap; tidak mengubah `products`/paginasi halaman Products.
+  /// Muat seluruh produk tanpa mengubah `products` atau paginasi halaman Products.
   Future<void> loadAllProducts({String? outletId}) async {
     try {
       await _ensureOutlets();
@@ -465,20 +480,32 @@ class InventoryStore extends ChangeNotifier {
   /// agregat semua outlet (sama dengan Dashboard web). Kegagalan ditampilkan
   /// sebagai error, bukan disimpan sebagai angka 0.
   Future<void> fetchSalesForecast({String? outletId, int horizonDays = 7}) async {
+    final requestVersion = ++_salesForecastRequestVersion;
+    final scopeChanged =
+        !_salesForecastScopeInitialized || _salesForecastOutletId != outletId;
+    _salesForecastOutletId = outletId;
+    _salesForecastScopeInitialized = true;
+    if (scopeChanged) _salesForecast = null;
     _salesForecastLoading = true;
     _salesForecastError = null;
     notifyListeners();
 
     try {
-      _salesForecast = await sl.predictionRemoteDataSource.salesForecast(
+      final forecast = await sl.predictionRemoteDataSource.salesForecast(
         outletId: outletId,
         horizonDays: horizonDays,
       );
+      if (requestVersion == _salesForecastRequestVersion) {
+        _salesForecast = forecast;
+      }
     } catch (e) {
-      _salesForecast = null;
-      _salesForecastError = ApiClient.errorFrom(e).message;
+      if (requestVersion == _salesForecastRequestVersion) {
+        _salesForecastError = ApiClient.errorFrom(e).message;
+      }
     } finally {
-      _salesForecastLoading = false;
+      if (requestVersion == _salesForecastRequestVersion) {
+        _salesForecastLoading = false;
+      }
       notifyListeners();
     }
   }

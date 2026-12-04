@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:myventory/core/app_state.dart';
 import 'package:myventory/core/network/api_client.dart';
-import 'package:myventory/data/mock_data.dart';
+import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/widgets/app_theme.dart';
 import 'package:myventory/widgets/outlet_selector.dart';
+import 'package:myventory/widgets/sales_forecast_chart.dart';
 import 'package:myventory/widgets/stat_card.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -29,6 +30,7 @@ class _DashboardPageState extends State<DashboardPage> {
   /// Outlet yang terakhir diminta ke server; dipakai untuk memuat ulang ringkasan
   /// ketika outlet diganti lewat pemilih outlet.
   String? _requestedOutletId;
+  String? _pendingOutletId;
 
   String currency(double value) {
     return 'Rp ${value.toStringAsFixed(0)}';
@@ -94,14 +96,16 @@ class _DashboardPageState extends State<DashboardPage> {
   /// (daftar produk sudah dimuat ulang oleh store.selectOutlet).
   void _onStoreChanged() {
     final outletId = widget.store.selectedOutletId;
-    if (!mounted ||
-        _loadingSummary ||
-        outletId == null ||
-        _requestedOutletId == null ||
-        outletId == _requestedOutletId) {
+    if (!mounted || outletId == null || _requestedOutletId == null) return;
+    if (outletId == _requestedOutletId) {
+      _pendingOutletId = null;
       return;
     }
-    _loadSummary(reloadProducts: false);
+    if (_loadingSummary) {
+      _pendingOutletId = outletId;
+    } else {
+      _loadSummary(reloadProducts: false);
+    }
   }
 
   Future<void> _loadSummary({bool reloadProducts = true}) async {
@@ -119,15 +123,26 @@ class _DashboardPageState extends State<DashboardPage> {
 
       final outletId = widget.store.selectedOutletId;
       _requestedOutletId = outletId;
-      final summary = await widget.store.fetchDashboardSummary(
-        days: 30,
-        outletId: outletId,
-      );
-      if (mounted) setState(() => _summary = summary);
+      final results = await Future.wait([
+        widget.store.fetchDashboardSummary(days: 30, outletId: outletId),
+        widget.store.fetchSalesForecast(
+          outletId: widget.store.isAllOutlets ? null : outletId,
+        ),
+      ]);
+      if (mounted) {
+        setState(() => _summary = results.first as Map<String, dynamic>);
+      }
     } catch (e) {
       if (mounted) setState(() => _loadError = ApiClient.errorFrom(e).message);
     } finally {
-      if (mounted) setState(() => _loadingSummary = false);
+      if (mounted) {
+        setState(() => _loadingSummary = false);
+        final pendingOutletId = _pendingOutletId;
+        _pendingOutletId = null;
+        if (pendingOutletId != null && pendingOutletId != _requestedOutletId) {
+          _loadSummary(reloadProducts: false);
+        }
+      }
     }
   }
 
@@ -346,6 +361,18 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ],
                     const SizedBox(height: 18),
+                    SalesForecastChart(
+                      forecast: widget.store.salesForecast,
+                      loading: widget.store.salesForecastLoading,
+                      error: widget.store.salesForecastError,
+                      scopeLabel: widget.store.selectedOutletLabel,
+                      onRetry: () => widget.store.fetchSalesForecast(
+                        outletId: widget.store.isAllOutlets
+                            ? null
+                            : widget.store.selectedOutletId,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(

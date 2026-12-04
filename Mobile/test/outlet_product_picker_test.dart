@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:myventory/data/mock_data.dart';
+import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/features/product/domain/entities/product.dart';
 import 'package:myventory/widgets/outlet_product_picker.dart';
 
@@ -31,7 +31,9 @@ class _PickerStore extends InventoryStore {
 }
 
 void main() {
-  testWidgets('menampilkan stok tiap outlet dan mengembalikan outlet yang dipilih', (tester) async {
+  testWidgets(
+      'menampilkan stok tiap outlet dan mengembalikan outlet yang dipilih',
+      (tester) async {
     Product? picked;
     final store = _PickerStore();
 
