@@ -256,7 +256,7 @@ class InventoryStore extends ChangeNotifier {
     notifyListeners();
     try {
       await sl.addProduct(product);
-      await load(outletId: product.outletId);
+      await load();
       await loadAllProducts();
       _message = 'Produk ditambahkan.';
     } catch (e) {
@@ -274,7 +274,7 @@ class InventoryStore extends ChangeNotifier {
     notifyListeners();
     try {
       await sl.updateProduct(updatedProduct);
-      await load(outletId: updatedProduct.outletId);
+      await load();
       await loadAllProducts();
       _message = 'Produk diperbarui.';
     } catch (e) {
@@ -302,7 +302,7 @@ class InventoryStore extends ChangeNotifier {
         supplierPhone: supplierPhone,
         outletId: outletId,
       );
-      _replaceProduct(updated);
+      _applySupplier(updated);
       _message = 'Info supplier diperbarui.';
     } catch (e) {
       _error = ApiClient.errorFrom(e).message;
@@ -312,12 +312,31 @@ class InventoryStore extends ChangeNotifier {
     }
   }
 
-  void _replaceProduct(Product updated) {
-    final index = _products.indexWhere((product) => product.id == updated.id);
-    if (index != -1) _products[index] = updated;
-    final allIndex =
-        _allProducts.indexWhere((product) => product.id == updated.id);
-    if (allIndex != -1) _allProducts[allIndex] = updated;
+  /// Terapkan hanya info supplier ke daftar yang sudah ada. Respons server berisi
+  /// stok untuk SATU outlet, jadi tidak boleh menimpa item daftar (yang bisa
+  /// berupa stok gabungan semua outlet).
+  void _applySupplier(Product updated) {
+    Product merge(Product base) => Product(
+          id: base.id,
+          name: base.name,
+          category: base.category,
+          stock: base.stock,
+          minStock: base.minStock,
+          unit: base.unit,
+          buyPrice: base.buyPrice,
+          sellPrice: base.sellPrice,
+          sku: base.sku,
+          isActive: base.isActive,
+          stockId: base.stockId,
+          outletId: base.outletId,
+          supplierName: updated.supplierName,
+          supplierPhone: updated.supplierPhone,
+        );
+
+    for (final list in [_products, _allProducts, _aggregateProducts]) {
+      final index = list.indexWhere((product) => product.id == updated.id);
+      if (index != -1) list[index] = merge(list[index]);
+    }
   }
 
   /// Hapus produk (soft delete di server).
@@ -357,8 +376,11 @@ class InventoryStore extends ChangeNotifier {
         quantity: quantity,
         note: note,
       );
-      await load(page: _currentPage, outletId: outletId);
+      // Muat ulang sesuai cakupan aktif (outlet terpilih atau Semua Outlet),
+      // bukan outlet produk ini, supaya daftar tidak tiba-tiba berganti outlet.
+      await load(page: _currentPage);
       await loadAllProducts();
+      if (_aggregateProducts.isNotEmpty) await loadAggregateProducts();
       _message = 'Pergerakan stok tercatat.';
     } catch (e) {
       _error = ApiClient.errorFrom(e).message;
@@ -396,6 +418,16 @@ class InventoryStore extends ChangeNotifier {
       days: days,
       outletId: outletId ?? _selectedOutletId,
     );
+  }
+
+  /// Ambil satu produk dengan stok untuk outlet tertentu. Mengembalikan null
+  /// bila gagal (dipakai pemilih outlet agar satu kegagalan tidak membatalkan semuanya).
+  Future<Product?> fetchProduct(String id, {String? outletId}) async {
+    try {
+      return await sl.productRemoteDataSource.getProductById(id, outletId: outletId);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Daftar outlet (untuk pemilihan outlet default).

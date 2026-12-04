@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'package:myventory/data/mock_data.dart';
+import 'package:myventory/features/product/domain/entities/product.dart';
 import 'package:myventory/widgets/app_theme.dart';
+import 'package:myventory/widgets/outlet_product_picker.dart';
 import 'package:myventory/widgets/outlet_selector.dart';
 import 'package:myventory/widgets/product_card.dart';
 import 'package:myventory/features/product/presentation/pages/product_detail_page.dart';
@@ -117,10 +119,12 @@ class _ProductsPageState extends State<ProductsPage> {
                             ),
                           ],
                         ),
-                        OutletSelector(store: widget.store),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
+                    // Di bawah judul (bukan di samping) agar tidak overflow di layar sempit.
+                    OutletSelector(store: widget.store),
+                    const SizedBox(height: 16),
                     TextField(
                       controller: searchController,
                       onChanged: (__) => setState(() {}),
@@ -183,17 +187,7 @@ class _ProductsPageState extends State<ProductsPage> {
 
                                       return ProductCard(
                                         product: product,
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (__) => ProductDetailPage(
-                                                product: product,
-                                                store: widget.store,
-                                              ),
-                                            ),
-                                          );
-                                        },
+                                        onTap: () => _openDetail(product),
                                       );
                                     },
                                   ),
@@ -209,6 +203,31 @@ class _ProductsPageState extends State<ProductsPage> {
           ),
         );
       },
+    );
+  }
+
+  /// Saat Semua Outlet aktif, pengguna memilih dulu outlet yang ingin dilihat
+  /// detailnya (stok gabungan tidak punya satu outlet).
+  Future<void> _openDetail(Product product) async {
+    var target = product;
+    if (widget.store.isAllOutlets && widget.store.outlets.isNotEmpty) {
+      final picked = await showOutletProductPicker(
+        context: context,
+        store: widget.store,
+        product: product,
+      );
+      if (picked == null || !mounted) return;
+      target = picked;
+    }
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (__) => ProductDetailPage(
+          product: target,
+          store: widget.store,
+        ),
+      ),
     );
   }
 

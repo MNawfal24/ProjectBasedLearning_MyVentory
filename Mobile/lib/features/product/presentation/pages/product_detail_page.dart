@@ -22,14 +22,29 @@ class ProductDetailPage extends StatefulWidget {
 class _ProductDetailPageState extends State<ProductDetailPage> {
   late Product _product;
 
+  /// True bila halaman dibuka untuk satu outlet saat daftar sedang Semua Outlet.
+  /// Produk di daftar berupa stok gabungan, jadi halaman ini menyimpan produk
+  /// outlet-nya sendiri dan memuat ulang dari server setelah ada perubahan.
+  bool _pinnedToOutlet = false;
+
   @override
   void initState() {
     super.initState();
     _product = widget.product;
+    _pinnedToOutlet =
+        (widget.store?.isAllOutlets ?? false) && widget.product.outletId != null;
   }
 
-  Product get currentProduct =>
-      widget.store?.getProductById(_product.id) ?? _product;
+  Product get currentProduct => _pinnedToOutlet
+      ? _product
+      : (widget.store?.getProductById(_product.id) ?? _product);
+
+  Future<void> _refreshPinned() async {
+    final store = widget.store;
+    if (!_pinnedToOutlet || store == null) return;
+    final fresh = await store.fetchProduct(_product.id, outletId: _product.outletId);
+    if (fresh != null && mounted) setState(() => _product = fresh);
+  }
 
   String currency(double value) {
     return 'Rp ${value.toStringAsFixed(0)}';
@@ -48,9 +63,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   Widget _buildScaffold(BuildContext context, Product product) {
     final bool isOutOfStock = product.stock <= 0;
-    final outletCode = (widget.store?.isAllOutlets ?? false)
-        ? 'Semua Outlet'
-        : widget.store?.outletCode(product.outletId);
+    final outletCode = product.outletId != null
+        ? widget.store?.outletCode(product.outletId)
+        : ((widget.store?.isAllOutlets ?? false) ? 'Semua Outlet' : null);
     final bool isLowStock = !isOutOfStock && product.isLowStock;
 
     String stockLabel;
@@ -264,6 +279,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       quantity: quantity,
       note: 'Stok masuk dari aplikasi mobile',
     );
+    await _refreshPinned();
 
     if (!mounted) return;
     messenger.showSnackBar(
@@ -323,6 +339,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       supplierPhone: input.phone.isEmpty ? null : input.phone,
       outletId: product.outletId,
     );
+    await _refreshPinned();
 
     if (!mounted) return;
     messenger.showSnackBar(
