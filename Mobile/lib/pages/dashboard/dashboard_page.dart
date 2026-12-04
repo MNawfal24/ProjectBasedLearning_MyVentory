@@ -290,8 +290,6 @@ class _DashboardPageState extends State<DashboardPage> {
           ],
         ),
       ),
-      const SizedBox(width: 8),
-      OutletSelector(store: widget.store),
       ...[_loadingSummary ? const Padding(
             padding: EdgeInsets.only(left: 12),
             child: SizedBox(
@@ -325,6 +323,9 @@ class _DashboardPageState extends State<DashboardPage> {
                     Row(
                       children: headerChildren,
                     ),
+                    const SizedBox(height: 12),
+                    // Di bawah judul (bukan di samping) agar tidak overflow di layar sempit.
+                    OutletSelector(store: widget.store),
                     if (_loadError != null) ...[
                       const SizedBox(height: 14),
                       Container(
