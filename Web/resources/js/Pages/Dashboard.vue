@@ -81,6 +81,36 @@ const revenueDelta = computed(() =>
 
 const revenueCompact = computed(() => `Rp ${formatCompact(props.stats.kpis.revenue.value)}`);
 
+const forecastActualPoints = computed(() =>
+    (props.sales_forecast?.recent_history ?? []).map((point) => ({
+        date: point.date,
+        revenue: point.net_sales,
+    })),
+);
+
+const forecastHorizon = computed(
+    () => Number(props.sales_forecast?.horizon_days) || props.sales_forecast?.predictions?.length || 7,
+);
+
+const forecastScope = computed(() => {
+    if (!props.filters.outlet) return 'Semua outlet';
+
+    const outlet = props.outlets.find((item) => String(item.id) === String(props.filters.outlet));
+
+    return outlet?.code ?? 'Outlet terpilih';
+});
+
+const forecastTitle = computed(() =>
+    props.filters.outlet ? `Sales Forecasting · ${forecastScope.value}` : 'Global Sales Forecasting',
+);
+
+const forecastIsStale = computed(() => {
+    const historyEnd = props.sales_forecast?.history_end;
+    const lastSaleDate = props.stats.last_sale?.date;
+
+    return typeof historyEnd === 'string' && typeof lastSaleDate === 'string' && historyEnd < lastSaleDate;
+});
+
 const hourItems = computed(() =>
     props.stats.hours.map((row) => ({ label: String(row.hour).padStart(2, '0'), value: row.transactions })),
 );
@@ -153,6 +183,50 @@ const itemsPerReceipt = computed(() =>
             <StatStrip :items="kpis" />
         </div>
 
+        <div class="mt-4">
+            <Panel
+                :title="forecastTitle"
+                :hint="`Penjualan aktual dan estimasi ${forecastHorizon} hari berikutnya · ${forecastScope}`"
+            >
+                <div v-if="sales_forecast?.error" class="rounded-xl bg-danger-soft p-4 text-sm text-danger" role="alert">
+                    {{ sales_forecast.error }}
+                </div>
+                <template v-else-if="forecastActualPoints.length && sales_forecast?.predictions?.length">
+                    <div class="grid gap-5 lg:grid-cols-[minmax(13rem,0.7fr)_minmax(0,2.3fr)] lg:items-center">
+                        <div class="min-w-0">
+                            <p class="strip-label">Estimasi penjualan {{ forecastHorizon }} hari</p>
+                            <p class="numeric mt-2 text-3xl font-semibold tracking-tight text-ink">
+                                {{ formatCurrency(sales_forecast.summary?.total_predicted_net_sales) }}
+                            </p>
+                            <p v-if="sales_forecast.history_end" class="mt-2 text-2xs text-muted">
+                                Data aktual model sampai {{ formatDate(sales_forecast.history_end) }}
+                                <span v-if="sales_forecast.model_version">· Model v{{ sales_forecast.model_version }}</span>
+                            </p>
+                        </div>
+                        <div class="min-w-0">
+                            <RevenueChart
+                                :points="forecastActualPoints"
+                                :forecast="sales_forecast"
+                                :height="280"
+                            />
+                        </div>
+                    </div>
+                    <p
+                        v-if="forecastIsStale"
+                        class="mt-4 rounded-xl bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
+                        role="status"
+                    >
+                        Data model berakhir {{ formatDate(sales_forecast.history_end) }},
+                        sedangkan transaksi terbaru pada cakupan ini tercatat {{ formatDate(stats.last_sale.date) }}.
+                        Prediksi belum menggunakan transaksi setelah tanggal data model.
+                    </p>
+                </template>
+                <p v-else class="py-8 text-center text-sm text-muted">
+                    Data forecast belum tersedia untuk ditampilkan.
+                </p>
+            </Panel>
+        </div>
+
         <section class="panel mt-4 min-w-0">
             <header class="panel-head">
                 <div class="min-w-0">
@@ -182,7 +256,7 @@ const itemsPerReceipt = computed(() =>
                     </div>
                 </div>
                 <div class="min-w-0">
-                    <RevenueChart :points="stats.daily" :forecast="sales_forecast" :height="300" />
+                    <RevenueChart :points="stats.daily" :height="300" />
                 </div>
             </div>
         </section>
