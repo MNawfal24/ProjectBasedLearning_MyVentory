@@ -36,6 +36,11 @@ services:
       MYVENTORY_ITEM_MASTER_CSV: /app/data/ItemMaster.csv
       ML_API_URL: http://api:8000/api/v1
       ML_TIMEOUT: "10"
+      FCM_ENABLED: ${FCM_ENABLED:-true}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-myventory-27734}
+      FCM_CREDENTIALS: ${FCM_CREDENTIALS:-/run/secrets/firebase-service-account.json}
+    volumes:
+      - ./secrets:/run/secrets:ro
     ports:
       - "${WEB_PORT:-8080}:8000"
     restart: unless-stopped

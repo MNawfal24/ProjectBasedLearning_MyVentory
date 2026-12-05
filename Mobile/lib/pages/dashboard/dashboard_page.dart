@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:myventory/core/app_state.dart';
 import 'package:myventory/core/network/api_client.dart';
 import 'package:myventory/data/inventory_store.dart';
+import 'package:myventory/features/product/domain/entities/product.dart';
+import 'package:myventory/injection_container.dart';
 import 'package:myventory/widgets/app_theme.dart';
 import 'package:myventory/widgets/stat_card.dart';
 
@@ -44,7 +46,10 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     widget.store.addListener(_onStoreChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _loadSummary();
+      if (mounted) {
+        notificationCenter.refresh();
+        _loadSummary();
+      }
     });
   }
 
@@ -248,7 +253,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: widget.store,
+      animation: Listenable.merge([widget.store, notificationCenter]),
       builder: (context, _) {
         return Container(
           decoration: BoxDecoration(
@@ -293,7 +298,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    final alerts = widget.store.lowStockProducts.length;
+    final alerts = notificationCenter.unread;
     return Row(
       children: [
         Expanded(
@@ -367,7 +372,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         height: 16,
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         decoration: const BoxDecoration(
-                          color: AppTheme.primary,
+                          color: AppTheme.danger,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -992,142 +997,15 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _openAlerts(BuildContext context) {
-    final items = widget.store.lowStockProducts;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          decoration: BoxDecoration(
-            color: sheetContext.appSurface,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AppTheme.radius),
-            ),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Stock Alerts (${items.length})',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: sheetContext.appTextPrimary,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      icon: const Icon(Icons.close),
-                      tooltip: 'Tutup',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                if (items.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      'Semua produk memiliki stok yang cukup.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: sheetContext.appTextSecondary,
-                      ),
-                    ),
-                  )
-                else
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 320),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: items.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final product = items[index];
-                        final out = product.stock <= 0;
-                        return Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: out
-                                ? sheetContext.appBlueTint
-                                : sheetContext.appSurfaceAlt,
-                            borderRadius: BorderRadius.circular(
-                              AppTheme.radiusSmall,
-                            ),
-                            border: Border.all(
-                              color:
-                                  sheetContext.appBorder.withValues(alpha: 0.4),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      product.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: sheetContext.appTextPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      out
-                                          ? 'Habis · perlu restock'
-                                          : 'Sisa ${product.stock} ${product.unit} (min ${product.minStock})',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: sheetContext.appTextSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                out
-                                    ? Icons.remove_shopping_cart_outlined
-                                    : Icons.warning_amber_rounded,
-                                size: 18,
-                                color: out ? AppTheme.danger : AppTheme.warning,
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
-                      widget.onOpenProducts();
-                    },
-                    child: const Text('Lihat produk'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+      builder: (sheetContext) => _NotificationsSheet(
+        store: widget.store,
+        onOpenProducts: widget.onOpenProducts,
+      ),
+    ).then((_) => notificationCenter.refresh());
   }
 }
 
@@ -1396,4 +1274,325 @@ class _SalesChartPainter extends CustomPainter {
       old.activeIndex != activeIndex ||
       old.bar != bar ||
       old.forecastColor != forecastColor;
+}
+
+/// Sheet lonceng Dashboard: pesan dari sistem (backend) di atas, peringatan
+/// stok yang dihitung dari data produk di bawahnya.
+class _NotificationsSheet extends StatefulWidget {
+  final InventoryStore store;
+  final VoidCallback onOpenProducts;
+
+  const _NotificationsSheet({
+    required this.store,
+    required this.onOpenProducts,
+  });
+
+  @override
+  State<_NotificationsSheet> createState() => _NotificationsSheetState();
+}
+
+class _NotificationsSheetState extends State<_NotificationsSheet> {
+  List<Map<String, dynamic>> _system = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final page = await sl.notificationRemoteDataSource.fetchPage(perPage: 20);
+      if (!mounted) return;
+      setState(() {
+        _system = page['data'] as List<Map<String, dynamic>>;
+        _loading = false;
+      });
+      final unread = page['unread'] as int;
+      if (unread > 0) {
+        try {
+          final remaining = await sl.notificationRemoteDataSource.markAllRead();
+          notificationCenter.setUnread(remaining);
+          if (mounted) {
+            setState(() {
+              _system = _system
+                  .map((row) => {...row, 'is_read': true})
+                  .toList();
+            });
+          }
+        } catch (_) {
+          // Badge tetap tampil sampai server mengonfirmasi.
+        }
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Notifikasi sistem belum dapat dimuat.';
+        _loading = false;
+      });
+    }
+  }
+
+  String _when(dynamic raw) {
+    final value = raw?.toString();
+    if (value == null || value.isEmpty) return '';
+    final date = value.split('T').first;
+    final time = value.length > 11 ? value.substring(11, 16) : '';
+    return time.isEmpty ? date : '$date $time';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.store.lowStockProducts;
+    final total = _system.length + items.length;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      decoration: BoxDecoration(
+        color: context.appSurface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppTheme.radius),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Notifikasi ($total)',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: context.appTextPrimary,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close),
+                  tooltip: 'Tutup',
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 420),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  _sectionLabel(context, 'Notifikasi Sistem'),
+                  const SizedBox(height: 8),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: LinearProgressIndicator(color: AppTheme.primary),
+                    )
+                  else if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        _error!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.appTextSecondary,
+                        ),
+                      ),
+                    )
+                  else if (_system.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        'Belum ada notifikasi dari sistem.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.appTextSecondary,
+                        ),
+                      ),
+                    )
+                  else
+                    ..._system.map(
+                      (row) => _systemRow(context, row),
+                    ),
+                  const SizedBox(height: 14),
+                  _sectionLabel(context, 'Stock Alerts (${items.length})'),
+                  const SizedBox(height: 8),
+                  if (items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Semua produk memiliki stok yang cukup.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.appTextSecondary,
+                        ),
+                      ),
+                    )
+                  else
+                    ...items.map((product) => _stockRow(context, product)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  widget.onOpenProducts();
+                },
+                child: const Text('Lihat produk'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionLabel(BuildContext context, String text) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: context.appTextSecondary,
+      ),
+    );
+  }
+
+  Widget _systemRow(BuildContext context, Map<String, dynamic> row) {
+    final type = row['type']?.toString() ?? 'custom';
+    final isOut = type == 'out_of_stock';
+    final isStock = isOut || type == 'low_stock';
+    final accent = isStock
+        ? (isOut ? AppTheme.danger : AppTheme.warning)
+        : AppTheme.primary;
+    final icon = isStock
+        ? (isOut
+            ? Icons.remove_shopping_cart_outlined
+            : Icons.warning_amber_rounded)
+        : Icons.campaign_outlined;
+    final isRead = row['is_read'] == true;
+    final when = _when(row['created_at']);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isRead
+            ? context.appSurfaceAlt
+            : accent.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+        border: Border.all(color: accent.withValues(alpha: isRead ? 0.2 : 0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  row['title']?.toString() ?? 'Notifikasi',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: context.appTextPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  row['body']?.toString() ?? '',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.appTextSecondary,
+                  ),
+                ),
+                if (when.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    when,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: context.appTextSecondary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (!isRead)
+            Container(
+              width: 8,
+              height: 8,
+              margin: const EdgeInsets.only(left: 6, top: 4),
+              decoration: const BoxDecoration(
+                color: AppTheme.primary,
+                shape: BoxShape.circle,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stockRow(BuildContext context, Product product) {
+    final out = product.stock <= 0;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: out ? context.appBlueTint : context.appSurfaceAlt,
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+        border: Border.all(color: context.appBorder.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: context.appTextPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  out
+                      ? 'Habis · perlu restock'
+                      : 'Sisa ${product.stock} ${product.unit} (min ${product.minStock})',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.appTextSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(
+            out ? Icons.remove_shopping_cart_outlined : Icons.warning_amber_rounded,
+            size: 18,
+            color: out ? AppTheme.danger : AppTheme.warning,
+          ),
+        ],
+      ),
+    );
+  }
 }

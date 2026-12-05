@@ -2,9 +2,10 @@ import json
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, render_template, request, send_from_directory
+from flask import Flask, current_app, jsonify, redirect, render_template, request, send_from_directory
 from flask_login import current_user
-from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import event, inspect as sa_inspect
+from sqlalchemy.orm import Session
 from werkzeug.exceptions import HTTPException
 
 from .api_v1 import api_v1
@@ -12,6 +13,43 @@ from .config import BASE_DIR, Config
 from .extensions import csrf, db, limiter, login_manager
 from .models import User
 from .seeders import seed_all
+
+
+_SESSION_EVENTS_REGISTERED = False
+
+
+def _register_session_events() -> None:
+    global _SESSION_EVENTS_REGISTERED
+    if _SESSION_EVENTS_REGISTERED:
+        return
+    _SESSION_EVENTS_REGISTERED = True
+
+    @event.listens_for(Session, "after_commit")
+    def _dispatch_notifications(session):
+        pending = session.info.pop("stock_notifications", None)
+        if not pending:
+            return
+        session = None
+        try:
+            from sqlalchemy.orm import Session as OrmSession
+
+            from .extensions import db
+            from .services.notifications import NotificationService
+
+            session = OrmSession(bind=db.engine)
+            NotificationService().dispatch_stock(pending, session=session)
+        except Exception:
+            try:
+                current_app.logger.exception("Notifikasi stok gagal dikirim.")
+            except Exception:
+                pass
+        finally:
+            if session is not None:
+                session.close()
+
+    @event.listens_for(Session, "after_rollback")
+    def _clear_notifications(session):
+        session.info.pop("stock_notifications", None)
 
 
 def create_app(config_object=None) -> Flask:
@@ -26,6 +64,7 @@ def create_app(config_object=None) -> Flask:
     app.json.sort_keys = False
 
     db.init_app(app)
+    _register_session_events()
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)

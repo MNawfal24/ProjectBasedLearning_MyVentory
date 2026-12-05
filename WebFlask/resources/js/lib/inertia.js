@@ -10,9 +10,10 @@ const ROUTES = {
     '/stock': 'Stock/Index',
     '/products': 'Products/Index',
     '/users': 'Users/Index',
+    '/notifications': 'Notifications/Index',
 };
 
-const PROTECTED = new Set(['/dashboard', '/transactions', '/stock', '/products', '/users']);
+const PROTECTED = new Set(['/dashboard', '/transactions', '/stock', '/products', '/users', '/notifications']);
 function paginator(payload, mapRow = (row) => row) {
     return {
         current_page: payload.meta.current_page,
@@ -103,6 +104,18 @@ const LOADERS = {
         const data = await getJson('/api/v1/users');
         return { users: data.data };
     },
+    '/notifications': async (search) => {
+        const [notifications, devices, users] = await Promise.all([
+            getJson(`/api/v1/notifications${search}`),
+            auth.user?.role === 'admin' ? getJson('/api/v1/push-devices') : Promise.resolve({ data: [] }),
+            getJson('/api/v1/users'),
+        ]);
+        return {
+            notifications: paginator(notifications),
+            devices: devices.data,
+            users: users.data.filter((user) => user.role !== 'admin'),
+        };
+    },
 };
 
 export const page = reactive({
@@ -187,6 +200,9 @@ export async function loadPage(url, { push = true, replace = false } = {}) {
             return navigate('/login', { replace: true });
         }
         if (path === '/login' && auth.user) {
+            return navigate('/dashboard', { replace: true });
+        }
+        if (path === '/notifications' && auth.user?.role !== 'admin') {
             return navigate('/dashboard', { replace: true });
         }
 

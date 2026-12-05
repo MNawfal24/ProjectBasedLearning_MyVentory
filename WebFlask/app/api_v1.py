@@ -8,15 +8,18 @@ from flask import Blueprint, current_app, g, jsonify, request, session
 from flask_login import current_user, login_user, logout_user
 from flask_wtf.csrf import generate_csrf
 from passlib.hash import bcrypt as passlib_bcrypt
-from sqlalchemy import func, or_
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import joinedload, selectinload
 
 from .auth import abilities_required, admin_required, auth_required, bearer_token, hash_token
 from .extensions import csrf, db
 from .models import (
+    Notification,
+    NotificationRead,
     Outlet,
     PersonalAccessToken,
     Product,
+    PushDevice,
     Stock,
     StockMovement,
     Transaction,
@@ -25,7 +28,9 @@ from .models import (
 )
 from .serializers import (
     movement_resource,
+    notification_resource,
     outlet_resource,
+    push_device_resource,
     product_resource,
     stock_resource,
     transaction_resource,
@@ -33,6 +38,7 @@ from .serializers import (
 )
 from .services.dashboard_stats import DashboardStats
 from .services.ml_client import MlClient, MlUnavailable
+from .services.notifications import NotificationService
 from .services.sales_recorder import SalesRecorder
 from .services.stock_ledger import StockLedger
 from .utils import f, iso, paginate_response, utcnow, validation_error
@@ -948,6 +954,9 @@ def users_destroy(user_id):
         PersonalAccessToken.tokenable_type == "App\\Models\\User",
         PersonalAccessToken.tokenable_id == user.id,
     ).delete(synchronize_session=False)
+    db.session.query(PushDevice).filter(PushDevice.user_id == user.id).delete(
+        synchronize_session=False
+    )
     db.session.delete(user)
     db.session.commit()
     return jsonify({"message": "Akun dihapus."})
@@ -968,6 +977,230 @@ def users_password(user_id):
     db.session.commit()
     return jsonify({"message": "Kata sandi diperbarui."})
 
+
+@api_v1.post("/push-devices")
+@auth_required
+@abilities_required("write")
+def push_devices_store():
+    data = _body()
+    errors = {}
+    token = str(data.get("token") or "").strip()
+    if not token:
+        errors["token"] = ["The token field is required."]
+    elif len(token) > 512:
+        errors["token"] = ["The token field must not be greater than 512 characters."]
+    platform = str(data.get("platform") or "android").strip().lower()
+    if platform not in ("android", "ios"):
+        errors["platform"] = ["The selected platform is invalid."]
+    device_name = data.get("device_name")
+    if device_name is not None and len(str(device_name)) > 64:
+        errors["device_name"] = ["The device name field must not be greater than 64 characters."]
+    if errors:
+        return validation_error(errors)
+
+    now = utcnow()
+    user_id = g.current_user.id
+    device = db.session.query(PushDevice).filter(PushDevice.token == token).first()
+    created = device is None
+    if device is None:
+        device = PushDevice(user_id=user_id, token=token, created_at=now)
+        db.session.add(device)
+    device.user_id = user_id
+    device.platform = platform
+    device.device_name = (str(device_name).strip() or None) if device_name not in (None, "") else None
+    device.last_seen_at = now
+    device.updated_at = now
+    db.session.commit()
+    return jsonify(
+        {
+            "message": "Perangkat terdaftar untuk notifikasi.",
+            "data": push_device_resource(device),
+        }
+    ), (201 if created else 200)
+
+@api_v1.delete("/push-devices")
+@auth_required
+@abilities_required("write")
+def push_devices_destroy():
+    token = str(_body().get("token") or "").strip()
+    if not token:
+        return validation_error({"token": ["The token field is required."]})
+    db.session.query(PushDevice).filter(
+        PushDevice.token == token, PushDevice.user_id == g.current_user.id
+    ).delete(synchronize_session=False)
+    db.session.commit()
+    return jsonify({"message": "Notifikasi dinonaktifkan untuk perangkat ini."})
+
+@api_v1.get("/push-devices")
+@auth_required
+@admin_required
+def push_devices_index():
+    devices = (
+        db.session.query(PushDevice)
+        .options(joinedload(PushDevice.user))
+        .order_by(PushDevice.last_seen_at.desc(), PushDevice.id.desc())
+        .all()
+    )
+    return jsonify({"data": [push_device_resource(device) for device in devices]})
+
+def _visible_notifications(user):
+    query = db.session.query(Notification)
+    if not user.is_admin():
+        query = query.filter(
+            or_(
+                Notification.type.in_((Notification.TYPE_LOW_STOCK, Notification.TYPE_OUT_OF_STOCK)),
+                and_(
+                    Notification.type == Notification.TYPE_CUSTOM,
+                    or_(
+                        Notification.target_type == Notification.TARGET_ALL,
+                        Notification.target_user_id == user.id,
+                    ),
+                ),
+            )
+        )
+    return query
+
+
+def _unread_notifications(user, query=None):
+    query = query or _visible_notifications(user)
+    read_ids = db.session.query(NotificationRead.notification_id).filter(
+        NotificationRead.user_id == user.id
+    )
+    return query.filter(~Notification.id.in_(read_ids))
+
+
+@api_v1.get("/notifications")
+@auth_required
+@abilities_required("read")
+def notifications_index():
+    query = _visible_notifications(g.current_user)
+    type_ = (request.args.get("type") or "").strip()
+    if type_ in Notification.TYPES:
+        query = query.filter(Notification.type == type_)
+    outlet_id, error = _outlet_scope()
+    if error:
+        return error
+    if outlet_id:
+        query = query.filter(Notification.outlet_id == outlet_id)
+    per_page = min(max(request.args.get("per_page", type=int) or 25, 1), 100)
+    page = request.args.get("page", type=int) or 1
+    total = query.count()
+    rows = (
+        query.order_by(Notification.created_at.desc(), Notification.id.desc())
+        .offset((page - 1) * per_page)
+        .limit(per_page)
+        .all()
+    )
+    read_ids = {
+        row[0]
+        for row in db.session.query(NotificationRead.notification_id)
+        .filter(
+            NotificationRead.user_id == g.current_user.id,
+            NotificationRead.notification_id.in_([row.id for row in rows]),
+        )
+        .all()
+    }
+    payload = paginate_response(
+        [notification_resource(row, is_read=row.id in read_ids) for row in rows],
+        total,
+        page,
+        per_page,
+    )
+    payload["meta"]["unread"] = _unread_notifications(g.current_user).count()
+    return jsonify(payload)
+
+
+@api_v1.post("/notifications/read")
+@auth_required
+@abilities_required("read")
+def notifications_mark_read():
+    data = _body()
+    user_id = g.current_user.id
+    now = utcnow()
+    query = _visible_notifications(g.current_user)
+    if data.get("all"):
+        targets = _unread_notifications(g.current_user, query)
+    else:
+        raw_ids = data.get("ids")
+        if not isinstance(raw_ids, list) or not raw_ids:
+            return validation_error({"ids": ["The ids field is required."]})
+        ids = []
+        for raw in raw_ids:
+            if not str(raw).isdigit():
+                return validation_error({"ids": ["The ids field is invalid."]})
+            ids.append(int(raw))
+        targets = _unread_notifications(g.current_user, query.filter(Notification.id.in_(ids)))
+
+    existing = {
+        row[0]
+        for row in db.session.query(NotificationRead.notification_id)
+        .filter(NotificationRead.user_id == user_id)
+        .all()
+    }
+    for notification_id in [row.id for row in targets.all()]:
+        if notification_id in existing:
+            continue
+        db.session.add(
+            NotificationRead(
+                notification_id=notification_id,
+                user_id=user_id,
+                read_at=now,
+            )
+        )
+    db.session.commit()
+    unread = _unread_notifications(g.current_user).count()
+    return jsonify({"message": "Notifikasi ditandai sudah dibaca.", "unread": unread})
+
+@api_v1.post("/notifications")
+@auth_required
+@admin_required
+def notifications_store():
+    data = _body()
+    errors = {}
+    title = str(data.get("title") or "").strip()
+    body = str(data.get("body") or "").strip()
+    if not title:
+        errors["title"] = ["The title field is required."]
+    elif len(title) > 120:
+        errors["title"] = ["The title field must not be greater than 120 characters."]
+    if not body:
+        errors["body"] = ["The body field is required."]
+    elif len(body) > 500:
+        errors["body"] = ["The body field must not be greater than 500 characters."]
+    target_type = str(data.get("target_type") or Notification.TARGET_ALL).strip()
+    if target_type not in Notification.TARGETS:
+        errors["target_type"] = ["The selected target type is invalid."]
+    target_user = None
+    if target_type == Notification.TARGET_USER:
+        raw_user_id = data.get("user_id")
+        if not str(raw_user_id or "").isdigit():
+            errors["user_id"] = ["The selected user id is invalid."]
+        else:
+            target_user = db.session.get(User, int(raw_user_id))
+            if target_user is None:
+                errors["user_id"] = ["The selected user id is invalid."]
+    if errors:
+        return validation_error(errors)
+
+    notification = Notification(
+        type=Notification.TYPE_CUSTOM,
+        title=title,
+        body=body,
+        target_type=target_type,
+        target_user_id=target_user.id if target_user else None,
+        created_by=g.current_user.id,
+        created_at=utcnow(),
+        updated_at=utcnow(),
+    )
+    db.session.add(notification)
+    db.session.commit()
+
+    devices_query = db.session.query(PushDevice)
+    if target_user is not None:
+        devices_query = devices_query.filter(PushDevice.user_id == target_user.id)
+    devices = devices_query.all()
+    delivery = NotificationService().send_custom(notification, devices)
+    return jsonify({"data": notification_resource(notification), "delivery": delivery}), 201
 
 @api_v1.get("/dashboard/summary")
 @auth_required

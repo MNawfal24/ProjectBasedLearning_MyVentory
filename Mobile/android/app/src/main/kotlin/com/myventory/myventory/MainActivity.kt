@@ -1,4 +1,4 @@
-package com.example.myventory
+package com.myventory.myventory
 
 import io.flutter.embedding.android.FlutterActivity
 

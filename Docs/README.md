@@ -41,6 +41,9 @@ Dashboard web (admin)      ──session───────┘              �
 | `Mobile/` | Aplikasi Flutter untuk staf. Tampilan saja. | [mobile.md](mobile.md) |
 | `Docker/` | Dockerfile, entrypoint, dan skrip verifikasi klik-tembus. | [docker.md](docker.md) |
 
+Panduan langkah demi langkah untuk menjalankan seluruh project ada di
+[run.md](run.md).
+
 ## Menjalankan
 
 Butuh Docker dan Docker Compose.

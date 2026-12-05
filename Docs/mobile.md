@@ -109,3 +109,72 @@ Belum ada berkas test di `Mobile/test`. Jalankan pemeriksaan statis dengan:
 ```bash
 cd Mobile && flutter analyze
 ```
+
+## Notifikasi push (FCM)
+
+Aplikasi mobile memakai Firebase Cloud Messaging. Perangkat mendaftarkan
+Firebase Installation ID (FID) ke backend saat staf sudah masuk; backend yang
+mengirim notifikasi lewat FCM HTTP v1.
+
+### Yang dikirim otomatis
+
+- Stok produk melewati batas minimum: `safe -> low` mengirim **Stok menipis**.
+- Stok habis: `safe -> out` atau `low -> out` mengirim **Stok habis**.
+- Notifikasi stok dikirim ke **semua perangkat** staf.
+- Tidak ada notifikasi berulang selama stok tetap di bucket yang sama, dan
+  restock tidak mengirim notifikasi.
+
+### Pesan custom dari admin
+
+Admin mengirim pesan dari menu **Notifikasi** di dashboard web. Tujuannya bisa
+**semua perangkat** atau **satu pengguna** tertentu. Pesan juga tersimpan dan
+tampil di halaman Notifikasi mobile.
+
+### Endpoint
+
+| Kebutuhan | Endpoint |
+|---|---|
+| Daftar/ubah perangkat | `POST /api/v1/push-devices` |
+| Hapus perangkat (logout/notifikasi mati) | `DELETE /api/v1/push-devices` |
+| Daftar perangkat (admin) | `GET /api/v1/push-devices` |
+| Daftar notifikasi | `GET /api/v1/notifications` |
+| Tandai sudah dibaca | `POST /api/v1/notifications/read` |
+| Kirim pesan custom (admin) | `POST /api/v1/notifications` |
+
+### Konfigurasi server
+
+Letakkan service account Firebase di `secrets/firebase-service-account.json`.
+File ini **bukan** `google-services.json`; yang terakhir hanya konfigurasi client
+Android dan tetap berada di `Mobile/android/app/google-services.json`. Keduanya
+tidak di-commit dan sudah dikecualikan oleh `.gitignore`.
+
+```env
+FCM_ENABLED=true
+FCM_PROJECT_ID=myventory-27734
+FCM_CREDENTIALS=/run/secrets/firebase-service-account.json
+```
+
+Docker Compose memasang folder `./secrets` sebagai read-only. Bila service
+account belum ada, notifikasi tetap tersimpan tetapi push tidak dikirim.
+
+### Status belum dibaca
+
+`GET /api/v1/notifications` mengembalikan `is_read` per baris dan
+`meta.unread` berisi jumlah notifikasi yang belum dibaca. Halaman Notifikasi
+mobile menampilkan semua pesan (stok dan admin) dengan penanda titik biru untuk
+yang belum dibaca. Saat halaman ditutup, perangkat memanggil
+`POST /api/v1/notifications/read` dengan `{"all": true}` sehingga badge lonceng
+di Dashboard dan Profile ikut hilang. Untuk menandai sebagian, kirim
+`{"ids": [1, 2]}`.
+
+### Android
+
+- `applicationId` dan namespace: `com.myventory.myventory`.
+- `google-services.json` harus memakai package yang sama.
+- `google-services.json` **tidak di-commit** (berisi API key). Unduh dari
+  Firebase Console dan letakkan di `Mobile/android/app/google-services.json`;
+  contoh struktur ada di `Mobile/android/app/google-services.json.example`.
+- Batasi API key Android ke package `com.myventory.myventory` di Google Cloud
+  Console agar tidak dapat dipakai aplikasi lain.
+- Izin `POST_NOTIFICATIONS` dan meta-data
+  `firebase_messaging_installation_id_enabled` sudah dipasang.

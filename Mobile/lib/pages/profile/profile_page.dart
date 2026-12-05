@@ -37,7 +37,7 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([appSettings, store]),
+      animation: Listenable.merge([appSettings, store, notificationCenter]),
       builder: (context, _) {
         return Container(
           decoration: BoxDecoration(
@@ -84,7 +84,7 @@ class ProfilePage extends StatelessWidget {
   }
 
   Widget _buildTopBar(BuildContext context) {
-    final alerts = store.totalLowStock;
+    final alerts = notificationCenter.unread;
     return Row(
       children: [
         Expanded(
@@ -116,14 +116,16 @@ class ProfilePage extends StatelessWidget {
         ),
         InkWell(
           onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => NotificationsPage(
-                  store: store,
-                  settings: appSettings,
-                ),
-              ),
-            );
+            Navigator.of(context)
+                .push(
+                  MaterialPageRoute(
+                    builder: (_) => NotificationsPage(
+                      store: store,
+                      settings: appSettings,
+                    ),
+                  ),
+                )
+                .then((_) => notificationCenter.refresh());
           },
           borderRadius: BorderRadius.circular(999),
           child: Container(
@@ -155,7 +157,7 @@ class ProfilePage extends StatelessWidget {
                       height: 16,
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: const BoxDecoration(
-                        color: AppTheme.primary,
+                        color: AppTheme.danger,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
