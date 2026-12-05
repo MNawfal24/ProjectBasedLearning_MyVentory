@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:myventory/features/product/domain/entities/product.dart';
 
-/// Akses data mentah ke endpoint produk, stok, dan ringkasan Laravel API.
+/// Akses data mentah ke endpoint produk, stok, dan ringkasan API backend.
 class ProductRemoteDataSource {
   final Dio dio;
 

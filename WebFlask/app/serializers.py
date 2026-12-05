@@ -20,7 +20,13 @@ def outlet_resource(outlet) -> dict:
     }
 
 
-def product_resource(product, stock=None, sold_quantity: int = 0) -> dict:
+def product_resource(product, stock=None, sold_quantity: int = 0, totals=None) -> dict:
+    if stock is not None:
+        outlet_id, stock_id = stock.outlet_id, stock.id
+        quantity, minimum = f(stock.quantity), f(stock.min_quantity)
+    else:
+        outlet_id, stock_id = None, None
+        quantity, minimum = (f(totals[0]), f(totals[1])) if totals is not None else (0.0, 0.0)
     return {
         "id": product.id,
         "sku": product.sku,
@@ -33,10 +39,10 @@ def product_resource(product, stock=None, sold_quantity: int = 0) -> dict:
         "supplier_phone": product.supplier_phone,
         "is_active": bool(product.is_active),
         "sold_quantity": int(sold_quantity or 0),
-        "outlet_id": stock.outlet_id if stock else None,
-        "stock_id": stock.id if stock else None,
-        "stock": f(stock.quantity) if stock else 0.0,
-        "min_stock": f(stock.min_quantity) if stock else 0.0,
+        "outlet_id": outlet_id,
+        "stock_id": stock_id,
+        "stock": quantity,
+        "min_stock": minimum,
         "created_at": iso(product.created_at),
         "updated_at": iso(product.updated_at),
     }

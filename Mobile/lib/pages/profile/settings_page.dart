@@ -9,7 +9,7 @@ import 'notifications_page.dart';
 /// Pengaturan aplikasi: mode gelap/terang dan notifikasi.
 ///
 /// Isi notifikasi dihitung dari data stok dan prediksi yang dikirim API
-/// Laravel, bukan dari data contoh di aplikasi.
+/// API backend, bukan dari data contoh di aplikasi.
 class SettingsPage extends StatefulWidget {
   final AppSettings settings;
   final InventoryStore store;
@@ -279,7 +279,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Notifikasi diambil dari API Laravel: stok aktual dari '
+                            'Notifikasi diambil dari API backend: stok aktual dari '
                             'endpoint produk dan prediksi permintaan dari model ML. '
                             'Tidak ada angka yang dikarang di aplikasi.',
                             style: TextStyle(

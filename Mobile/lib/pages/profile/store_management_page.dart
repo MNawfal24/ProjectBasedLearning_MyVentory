@@ -247,7 +247,7 @@ class _StoreManagementPageState extends State<StoreManagementPage> {
                         Expanded(
                           child: Text(
                             'Informasi toko bersifat lokal di perangkat ini. '
-                            'Data produk, stok, dan prediksi tetap diambil dari API Laravel.',
+                            'Data produk, stok, dan prediksi tetap diambil dari API backend.',
                             style: TextStyle(
                               fontSize: 12,
                               color: context.appTextPrimary,

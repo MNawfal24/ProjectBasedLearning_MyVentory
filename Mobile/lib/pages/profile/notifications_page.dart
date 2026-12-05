@@ -5,7 +5,7 @@ import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/features/product/domain/entities/product.dart';
 import 'package:myventory/widgets/app_theme.dart';
 
-/// Daftar notifikasi stok yang dihitung dari API Laravel.
+/// Daftar notifikasi stok yang dihitung dari API backend.
 ///
 /// Notifikasi memakai stok aktual outlet terpilih dari endpoint produk (sama
 /// dengan Dashboard, Products, dan halaman Stock di web).
@@ -133,7 +133,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Sumber data: stok ${widget.store.selectedOutletLabel} dari API Laravel, sama dengan dashboard web.',
+                              'Sumber data: stok ${widget.store.selectedOutletLabel} dari API backend, sama dengan dashboard web.',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: context.appTextPrimary,
@@ -447,7 +447,7 @@ class _DisabledState extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Aktifkan notifikasi untuk melihat peringatan stok dari API Laravel.',
+                'Aktifkan notifikasi untuk melihat peringatan stok dari API backend.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,

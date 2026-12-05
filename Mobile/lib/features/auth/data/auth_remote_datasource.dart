@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-/// Akses data mentah ke endpoint autentikasi Laravel (Sanctum).
+/// Akses data mentah ke endpoint autentikasi backend.
 class AuthRemoteDataSource {
   final Dio dio;
 

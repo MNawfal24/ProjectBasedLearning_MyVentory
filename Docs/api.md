@@ -1,6 +1,6 @@
 # API — layanan prediksi Flask
 
-Folder ini berisi satu aplikasi Flask yang melayani lima model machine learning.
+Folder ini berisi satu aplikasi Flask yang melayani model `sales_forecast`.
 Perannya sempit dan sengaja dibuat begitu: menerima angka, menjalankan model,
 mengembalikan hasil. Tidak ada database, tidak ada login, tidak ada data pengguna.
 
@@ -17,18 +17,14 @@ backend lewat jaringan Docker internal `http://api:8000`.
 Aplikasi mobile tidak pernah memanggil API langsung. backend yang meneruskan
 permintaan lewat `/api/v1/predictions/*` sehingga token staf tetap satu pintu.
 
-## Lima model
+## Model yang tersedia
 
 | `model_id` | Endpoint | Menjawab |
 |---|---|---|
 | `sales_forecast` | `POST /sales-forecast` | Total penjualan harian per outlet beberapa hari ke depan, plus ringkasan dan 7 hari aktual terakhir |
-| `demand_forecast` | `POST /demand-forecast` | Jumlah unit terjual per outlet x produk, pendapatan perkiraan, dan saran jumlah pesan ulang |
-| `segmentation` | `POST /segmentation` | Klaster transaksi, label, dan jarak ke centroid |
-| `peak_hour` | `POST /peak-hour` | Volume struk tiap jam operasional 07:00–22:00 dan jam tersibuk |
-| `stock_prediction` | `POST /stock-prediction` | Kebutuhan stok kumulatif, saran reorder, probabilitas risiko kehabisan |
 
-Setiap model dimuat terpisah dari `ML/artifacts/<model_id>/<versi>/`. Satu artefak
-rusak hanya membuat model itu berstatus `unavailable`, bukan menghentikan aplikasi.
+Model dimuat dari `API/artifacts/sales_forecast/<versi>/`. Artefak rusak membuat
+model berstatus `unavailable`, bukan menghentikan aplikasi.
 
 ## Endpoint sistem dan metrik
 
@@ -54,12 +50,12 @@ Semua prediksi memakai envelope yang sama:
 ```json
 {
   "request_id": "…",
-  "model_id": "demand_forecast",
+  "model_id": "sales_forecast",
   "model_version": "1.0.0",
   "task": "regression",
   "generated_at": "2026-11-09T10:00:00Z",
   "outlet": "SHOP001",
-  "product": "Friendly Coffee (Ice)",
+  "product": null,
   "predictions": [],
   "summary": {}
 }
@@ -72,7 +68,7 @@ Kesalahan memakai satu bentuk, dan setiap respons membawa header `X-Request-Id`:
   "request_id": "…",
   "error": {
     "code": "model_not_ready",
-    "message": "model 'stock_prediction' belum siap menerima request",
+    "message": "model 'sales_forecast' belum siap menerima request",
     "details": {"reason": "artefak belum tersedia"}
   }
 }
@@ -96,13 +92,12 @@ API/
 │   ├── errors.py           ApiError dan subclass
 │   ├── metrics.py          penyimpanan metrik in-memory
 │   ├── schemas.py          kontrak request/response
-│   ├── model_registry.py   pemuatan dan status lima model
+│   ├── model_registry.py   pemuatan dan status model
 │   ├── routes.py           seluruh endpoint
 │   └── models/
 │       ├── base.py         kontrak ArtifactModel
-│       ├── common.py       helper bersama
-│       └── <model_id>.py   satu modul per model
-├── tests/                  tujuh berkas tes
+│       └── sales_forecast.py
+├── tests/                  delapan berkas tes
 ├── Dockerfile
 └── requirements.txt
 ```
@@ -123,13 +118,13 @@ Swagger tersedia di `http://localhost:8000/docs`.
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `MYVENTORY_ARTIFACTS_ROOT` | `/app/ML/artifacts` | lokasi artefak |
+| `MYVENTORY_ARTIFACTS_ROOT` | `/app/API/artifacts` | lokasi artefak |
 | `MYVENTORY_LOG_LEVEL` | `INFO` | level log |
 | `MYVENTORY_LATENCY_SAMPLE_SIZE` | `2000` | sampel latency per bucket |
 
 ## Kondisi saat ini
 
-`ML/artifacts/` tidak ada di repo. Tanpa artefak, `/ready` mengembalikan `503`,
-`/models` menandai kelima model `unavailable`, dan backend meneruskan hasilnya
-sebagai `503` pada endpoint prediksi. Untuk mengaktifkan prediksi, artefak harus
-dihasilkan lebih dulu — lihat [ml.md](ml.md).
+Artefak `sales_forecast` sudah ada di `API/artifacts/sales_forecast/1.0.0/`.
+`/ready` mengembalikan `200` dan `/models` menandai model `ready`. Bila artefak
+dihapus, `/ready` mengembalikan `503` dan backend meneruskan `503` pada endpoint
+prediksi.

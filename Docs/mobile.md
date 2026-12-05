@@ -1,8 +1,8 @@
 # Mobile — aplikasi Flutter untuk staf
 
 Aplikasi ini untuk staf kafe: masuk, lihat stok dan produk, lihat ringkasan
-penjualan, dan lihat prediksi permintaan. Isinya **tampilan saja**. Semua perubahan
-data dilakukan dari dashboard web.
+penjualan, lihat forecast penjualan, mencatat stok masuk, dan memperbarui info
+supplier. Data diambil dari API backend.
 
 Stack: Flutter 3, Dart 3, Dio untuk HTTP, flutter_secure_storage untuk menyimpan
 token, google_fonts untuk tipografi.
@@ -28,9 +28,8 @@ staf memakai akun yang dibuat admin dari menu **Akun**.
 | Login | `pages/auth/login_page.dart` | Email dan kata sandi staf |
 | Dashboard | `pages/dashboard/dashboard_page.dart` | Penjualan, jumlah produk, stok menipis, total unit |
 | Products | `pages/products/products_page.dart` | Daftar produk dengan pencarian dan filter |
-| Detail produk | `features/product/presentation/pages/product_detail_page.dart` | Saldo, batas minimum, harga |
-| Prediction | `pages/predictions/prediction_page.dart` | Prediksi permintaan per produk dan grafik 7 hari |
-| Stock-out | `pages/predictions/stockout_page.dart` | Perbandingan stok dengan prediksi dan saran restock |
+| Detail produk | `features/product/presentation/pages/product_detail_page.dart` | Saldo, batas minimum, harga, stok masuk, supplier |
+| Sales forecast | `widgets/sales_forecast_chart.dart` | Forecast penjualan aktual dan prediksi |
 | Profile | `pages/profile/profile_page.dart` | Akun yang sedang masuk dan tombol keluar |
 
 Registrasi mandiri sudah dihapus. Halaman `register_page.dart` tidak ada lagi.
@@ -51,16 +50,15 @@ Mobile/lib/
 │   └── app_state.dart         instance authController global
 ├── features/
 │   ├── auth/                  datasource, repository
-│   ├── product/               entity, repository, usecase, halaman
-│   └── prediction/            datasource proxy ML, usecase
-├── pages/                     dashboard, products, predictions, profile, auth
+│   ├── product/               entity, repository, halaman
+│   └── prediction/            datasource proxy ML
+├── pages/                     dashboard, products, profile, auth
 ├── widgets/                   tema, kartu, navigasi bawah
-└── data/mock_data.dart        InventoryStore (nama lama, isinya API)
+└── data/inventory_store.dart  state dan akses data Mobile
 ```
 
-`data/mock_data.dart` menyimpan nama berkas yang menyesatkan: `InventoryStore` di
-dalamnya tidak lagi berisi data contoh, melainkan memuat produk, ringkasan
-dashboard, outlet, dan prediksi dari API.
+Mobile hanya menggunakan `InventoryStore` sebagai state untuk produk, stok,
+outlet, ringkasan dashboard, dan sales forecast dari API.
 
 ## Data yang ditampilkan
 
@@ -72,12 +70,12 @@ dashboard, outlet, dan prediksi dari API.
 | Detail produk | `GET /api/v1/products/{id}` |
 | Stok menipis | `GET /api/v1/products` lalu disaring di klien |
 | Ringkasan dashboard | `GET /api/v1/dashboard/summary` |
-| Prediksi permintaan | `GET /api/v1/predictions/demand-forecast` |
-| Prediksi stok | `GET /api/v1/predictions/stock` |
+| Sales forecast | `GET /api/v1/predictions/sales-forecast` |
+| Stok masuk | `POST /api/v1/stocks/movements` |
+| Info supplier | `PATCH /api/v1/products/{id}/supplier` |
 
-Prediksi diambil sekali per produk saat halaman prediksi dibuka, lalu disimpan di
-`InventoryStore`. Bila layanan ML belum siap, nilai prediksi menjadi `0` dan
-halaman lain tetap berjalan.
+Sales forecast diambil dari server saat Dashboard dimuat dan menyesuaikan outlet
+yang dipilih. Bila layanan ML belum siap, UI menampilkan error dan tombol retry.
 
 ## Base URL
 
@@ -95,16 +93,14 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080/api/v1
 flutter run --dart-define=API_BASE_URL=https://<domain>.ngrok-free.app/api/v1
 ```
 
-Port `8000` adalah API dan tidak dipakai aplikasi ini. Android manifest sudah
-memuat `usesCleartextTraffic="true"`, jadi HTTP lokal diizinkan. Header
+Port `8000` adalah FastAPI internal dan tidak dipakai aplikasi ini. Android
+manifest sudah memuat `usesCleartextTraffic="true"`, jadi HTTP lokal diizinkan. Header
 `ngrok-skip-browser-warning` dipasang agar halaman peringatan ngrok tidak muncul.
 
 ## Pengujian
 
-```bash
-cd Mobile && flutter test
-```
+Belum ada berkas test di `Mobile/test`. Jalankan pemeriksaan statis dengan:
 
-- `test/widget_test.dart` memeriksa alur login sampai logout.
-- `test/prediction_page_test.dart` memakai `InventoryStore` tiruan untuk menguji
-  kondisi memuat, kosong, dan berisi.
+```bash
+cd Mobile && flutter analyze
+```

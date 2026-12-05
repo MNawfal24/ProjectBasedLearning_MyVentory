@@ -15,7 +15,7 @@ abstract class AuthRepository {
   String? get error;
 }
 
-/// Implementasi repositori autentikasi berbasis Laravel Sanctum.
+/// Implementasi repositori autentikasi berbasis token API backend.
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remote;
 

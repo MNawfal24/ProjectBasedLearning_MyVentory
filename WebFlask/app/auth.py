@@ -22,29 +22,48 @@ def bearer_token() -> str | None:
     return value or None
 
 
-def token_required(fn):
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        raw = bearer_token()
-        if not raw or "|" not in raw:
-            return jsonify({"message": "Unauthenticated."}), 401
-        token_id, plain = raw.split("|", 1)
-        try:
-            token_id_int = int(token_id)
-        except ValueError:
-            return jsonify({"message": "Unauthenticated."}), 401
-        token = db.session.get(PersonalAccessToken, token_id_int)
-        if token is None or token.token != hash_token(plain):
-            return jsonify({"message": "Unauthenticated."}), 401
-        if token.expires_at and token.expires_at < utcnow():
-            return jsonify({"message": "Unauthenticated."}), 401
-        user = db.session.get(User, token.tokenable_id)
-        if user is None:
-            return jsonify({"message": "Unauthenticated."}), 401
+def _token_user(raw: str):
+    if "|" not in raw:
+        return None, None
+    token_id, plain = raw.split("|", 1)
+    try:
+        token = db.session.get(PersonalAccessToken, int(token_id))
+    except ValueError:
+        return None, None
+    if token is None or token.token != hash_token(plain):
+        return None, None
+    if token.expires_at and token.expires_at < utcnow():
+        return None, None
+    user = db.session.get(User, token.tokenable_id)
+    if user is None:
+        return None, None
+    return token, user
+
+
+def authenticate():
+    raw = bearer_token()
+    if raw:
+        token, user = _token_user(raw)
+        if token is None:
+            return None
         token.last_used_at = utcnow()
         db.session.commit()
         g.current_user = user
         g.current_token = token
+        g.auth_via = "token"
+        return user
+    if current_user.is_authenticated:
+        g.current_user = current_user
+        g.auth_via = "session"
+        return current_user
+    return None
+
+
+def auth_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if authenticate() is None:
+            return jsonify({"message": "Unauthenticated."}), 401
         return fn(*args, **kwargs)
 
     return wrapper
@@ -64,6 +83,11 @@ def abilities_required(*required: str):
     def decorator(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
+            if getattr(g, "auth_via", None) == "session":
+                user = getattr(g, "current_user", None)
+                if user is None or not user.is_admin():
+                    return jsonify({"message": "Halaman ini hanya untuk admin."}), 403
+                return fn(*args, **kwargs)
             abilities = token_abilities()
             if not any(ability in abilities for ability in required):
                 return jsonify({"message": "This action is unauthorized."}), 403
@@ -77,19 +101,9 @@ def abilities_required(*required: str):
 def admin_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
-        user = getattr(g, "current_user", None) or current_user
+        user = getattr(g, "current_user", None)
         if user is None or not user.is_admin():
             return jsonify({"message": "Halaman ini hanya untuk admin."}), 403
-        return fn(*args, **kwargs)
-
-    return wrapper
-
-
-def web_admin_required(fn):
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        if not current_user.is_authenticated or not current_user.is_admin():
-            return jsonify({"message": "Unauthenticated."}), 401
         return fn(*args, **kwargs)
 
     return wrapper

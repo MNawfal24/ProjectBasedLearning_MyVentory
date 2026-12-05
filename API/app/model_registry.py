@@ -1,4 +1,4 @@
-"""Model registry: loading the three models and reporting their readiness.
+"""Model registry: loading the known models and reporting their readiness.
 
 Every model loads independently from ``<artifacts_root>/<folder>/<version>``.
 A missing or broken artefact marks only that model ``unavailable`` (with the

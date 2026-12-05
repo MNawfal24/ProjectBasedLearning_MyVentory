@@ -193,8 +193,8 @@ const balanceHint = computed(() =>
                     <select
                         id="stock-outlet-mobile"
                         class="field"
-                        :value="filters.outlet ?? ''"
-                        @change="visitWith({ outlet: $event.target.value || null, page: null })"
+                        :value="filters.outlet_id ?? ''"
+                        @change="visitWith({ outlet_id: $event.target.value || null, page: null })"
                     >
                         <option value="">Semua outlet</option>
                         <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">{{ outlet.code }}</option>
@@ -253,8 +253,8 @@ const balanceHint = computed(() =>
                                         id="stock-outlet"
                                         class="field h-7 w-auto px-2 py-0 text-2xs"
                                         aria-label="Filter outlet"
-                                        :value="filters.outlet ?? ''"
-                                        @change="visitWith({ outlet: $event.target.value || null, page: null })"
+                                        :value="filters.outlet_id ?? ''"
+                                        @change="visitWith({ outlet_id: $event.target.value || null, page: null })"
                                     >
                                         <option value="">Semua</option>
                                         <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">
@@ -314,7 +314,7 @@ const balanceHint = computed(() =>
 
             <div v-else class="px-5 py-14 text-center">
                 <p class="text-body text-muted">Tidak ada baris stok untuk filter ini.</p>
-                <Button variant="outline" class="mt-3" @click="visitWith({ outlet: null, status: null, page: null })">
+                <Button variant="outline" class="mt-3" @click="visitWith({ outlet_id: null, status: null, page: null })">
                     Hapus filter
                 </Button>
             </div>

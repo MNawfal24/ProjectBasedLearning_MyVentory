@@ -1,7 +1,7 @@
 import 'package:myventory/features/product/domain/entities/product.dart';
 
 /// Kontrak repositori produk. Baca data dari cache internal yang diisi oleh
-/// [loadProducts]; semua tulisan (tambah/ubah/hapus/stok) dikirim ke API Laravel.
+/// [loadProducts]; semua tulisan (tambah/ubah/hapus/stok) dikirim ke API backend.
 abstract class ProductRepository {
   List<Product> get products;
   List<Product> getLowStockProducts();

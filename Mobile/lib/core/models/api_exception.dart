@@ -1,4 +1,4 @@
-/// Kesalahan respons dari API Laravel.
+/// Kesalahan respons dari API backend.
 library;
 
 import 'package:dio/dio.dart';

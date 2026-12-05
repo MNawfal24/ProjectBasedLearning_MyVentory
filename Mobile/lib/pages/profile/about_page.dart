@@ -82,16 +82,16 @@ class AboutPage extends StatelessWidget {
                   _Paragraph(
                     'MyVentory adalah aplikasi inventori pintar untuk kafe dan UMKM. '
                     'Aplikasi ini menyatukan catatan penjualan kasir, saldo stok per '
-                    'outlet, dan prediksi permintaan dari model machine learning dalam '
+                    'outlet, dan forecast penjualan dari model machine learning dalam '
                     'satu tempat. Admin mengelola data lewat dashboard web, sedangkan '
                     'staf memakai aplikasi mobile untuk memantau stok, produk, ringkasan '
-                    'penjualan, dan prediksi permintaan.',
+                    'penjualan, mencatat stok masuk, dan memperbarui info supplier.',
                     textFamily: textFamily,
                   ),
                   _Paragraph(
-                    'Semua angka stok dan prediksi berasal dari API Laravel yang '
-                    'terhubung ke PostgreSQL dan layanan ML FastAPI. Aplikasi mobile '
-                    'tidak memakai data contoh.',
+                    'Semua angka stok dan forecast berasal dari API backend (Flask) '
+                    'yang terhubung ke PostgreSQL dan layanan ML FastAPI. Aplikasi '
+                    'mobile tidak memakai data contoh.',
                     textFamily: textFamily,
                   ),
                 ],
@@ -102,24 +102,13 @@ class AboutPage extends StatelessWidget {
                 icon: Icons.auto_awesome_outlined,
                 children: [
                   _Paragraph(
-                    'Sesuai keputusan tim, model ML disederhanakan menjadi 3 model '
-                    '(2 model prediksi + 1 model segmentasi):',
+                    'Saat ini model ML yang dipakai adalah sales forecast:',
                     textFamily: textFamily,
                   ),
                   const SizedBox(height: 10),
                   _Bullet(
                     'Sales forecast — prediksi NetSales harian per outlet '
                     '(Gradient Boosting Global).',
-                    textFamily: textFamily,
-                  ),
-                  _Bullet(
-                    'Demand forecast per produk — prediksi unit terjual harian '
-                    '(ETS/SARIMA/Gradient Boosting, dipilih per produk).',
-                    textFamily: textFamily,
-                  ),
-                  _Bullet(
-                    'Segmentasi produk — K-Means 4 segmen: Best Seller, Regular '
-                    'Seller, Seasonal Product, Slow Moving.',
                     textFamily: textFamily,
                   ),
                 ],
@@ -136,14 +125,10 @@ class AboutPage extends StatelessWidget {
                     textFamily: textFamily,
                   ),
                   _NotulensiItem(
-                    title: 'ML menjadi 3 model (dipilih Radit) dengan variabelnya',
+                    title:
+                        'ML menjadi satu model sales forecast (dipilih Radit)',
                     status: 'Selesai',
                     done: true,
-                    textFamily: textFamily,
-                  ),
-                  _Paragraph(
-                    'Catatan: "2 anak 1 model" diterapkan sebagai 2 model prediksi '
-                    '(sales dan demand) ditambah 1 model segmentasi produk.',
                     textFamily: textFamily,
                   ),
                 ],
@@ -169,8 +154,8 @@ class AboutPage extends StatelessWidget {
                   _NotulensiItem(
                     title:
                         'Info supplier di detail produk, di bawah harga (wa.me/62…)',
-                    status: 'Rencana',
-                    done: false,
+                    status: 'Selesai',
+                    done: true,
                     textFamily: textFamily,
                   ),
                   _NotulensiItem(
@@ -200,7 +185,7 @@ class AboutPage extends StatelessWidget {
                 children: [
                   _Bullet('Mobile: Flutter + Dart, Dio, secure storage.',
                       textFamily: textFamily),
-                  _Bullet('Web/API: Laravel 13, Sanctum, Vue 3, Inertia.',
+                  _Bullet('Web/API: Flask, SQLAlchemy, Vue 3, Inertia.',
                       textFamily: textFamily),
                   _Bullet('ML: FastAPI, scikit-learn, statsmodels, pandas.',
                       textFamily: textFamily),

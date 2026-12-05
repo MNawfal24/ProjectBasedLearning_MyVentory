@@ -15,24 +15,19 @@ class OutletInfo {
 }
 
 /// Sumber kebenaran tunggal untuk data produk yang disimpan di PostgreSQL
-/// melalui Laravel REST API (tidak lagi data tiruan).
+/// melalui REST API backend (tidak lagi data tiruan).
 class InventoryStore extends ChangeNotifier {
   final List<Product> _products = [];
   final List<Product> _allProducts = [];
+
   /// Nilai khusus untuk melihat stok gabungan seluruh outlet.
   static const String allOutletsId = 'all';
 
   final List<OutletInfo> _outlets = [];
   String? _selectedOutletId;
 
-  // Daftar produk dengan stok gabungan semua outlet (untuk prediksi produk,
-  // karena model demand memprediksi total semua outlet).
+  // Daftar produk dengan stok gabungan semua outlet.
   final List<Product> _aggregateProducts = [];
-
-  // Prediksi permintaan per produk. Error disimpan sebagai pesan, bukan angka 0.
-  final Map<String, Map<String, dynamic>> _demandForecasts = {};
-  final Map<String, String> _demandErrors = {};
-  final Set<String> _demandLoading = {};
 
   Map<String, dynamic>? _salesForecast;
   bool _salesForecastLoading = false;
@@ -97,13 +92,9 @@ class InventoryStore extends ChangeNotifier {
       _scopeProducts.fold(0, (sum, product) => sum + product.stock);
 
   /// Produk dengan stok gabungan semua outlet.
-  List<Product> get aggregateProducts =>
-      isAllOutlets && _allProducts.isNotEmpty ? _allProducts : _aggregateProducts;
-
-  Map<String, dynamic>? demandForecast(String productId) =>
-      _demandForecasts[productId];
-  String? demandError(String productId) => _demandErrors[productId];
-  bool demandLoading(String productId) => _demandLoading.contains(productId);
+  List<Product> get aggregateProducts => isAllOutlets && _allProducts.isNotEmpty
+      ? _allProducts
+      : _aggregateProducts;
 
   bool _loading = false;
   bool get loading => _loading;
@@ -270,7 +261,7 @@ class InventoryStore extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      await sl.addProduct(product);
+      await sl.productRemoteDataSource.addProduct(product);
       await load();
       await loadAllProducts();
       _message = 'Produk ditambahkan.';
@@ -288,7 +279,7 @@ class InventoryStore extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      await sl.updateProduct(updatedProduct);
+      await sl.productRemoteDataSource.updateProduct(updatedProduct);
       await load();
       await loadAllProducts();
       _message = 'Produk diperbarui.';
@@ -360,7 +351,7 @@ class InventoryStore extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      await sl.deleteProduct(id);
+      await sl.productRemoteDataSource.deleteProduct(id);
       _products.removeWhere((product) => product.id == id);
       _allProducts.removeWhere((product) => product.id == id);
       _message = 'Produk dihapus.';
@@ -439,7 +430,8 @@ class InventoryStore extends ChangeNotifier {
   /// bila gagal (dipakai pemilih outlet agar satu kegagalan tidak membatalkan semuanya).
   Future<Product?> fetchProduct(String id, {String? outletId}) async {
     try {
-      return await sl.productRemoteDataSource.getProductById(id, outletId: outletId);
+      return await sl.productRemoteDataSource
+          .getProductById(id, outletId: outletId);
     } catch (_) {
       return null;
     }
@@ -450,40 +442,16 @@ class InventoryStore extends ChangeNotifier {
     return await sl.productRemoteDataSource.getOutlets();
   }
 
-  /// Prediksi permintaan 7 hari untuk satu produk. Hasil di-cache per produk;
-  /// kegagalan disimpan sebagai pesan error (bukan angka 0) dan baru dicoba
-  /// ulang bila [force] true.
-  Future<void> fetchDemandForecast(Product product, {bool force = false}) async {
-    final id = product.id;
-    if (_demandLoading.contains(id)) return;
-    if (!force && (_demandForecasts.containsKey(id) || _demandErrors.containsKey(id))) {
-      return;
-    }
-
-    _demandLoading.add(id);
-    _demandErrors.remove(id);
-    notifyListeners();
-
-    try {
-      _demandForecasts[id] =
-          await sl.predictionRemoteDataSource.demandForecast(productId: id);
-    } catch (e) {
-      _demandForecasts.remove(id);
-      _demandErrors[id] = ApiClient.errorFrom(e).message;
-    } finally {
-      _demandLoading.remove(id);
-      notifyListeners();
-    }
-  }
-
-  /// Prediksi penjualan dari model global lewat Laravel. [outletId] kosong =
+  /// Prediksi penjualan dari model global lewat API backend. [outletId] kosong =
   /// agregat semua outlet (sama dengan Dashboard web). Kegagalan ditampilkan
   /// sebagai error, bukan disimpan sebagai angka 0.
-  Future<void> fetchSalesForecast({String? outletId, int horizonDays = 7}) async {
+  Future<void> fetchSalesForecast(
+      {String? outletId, int horizonDays = 7}) async {
     final requestVersion = ++_salesForecastRequestVersion;
-    final scopeChanged =
-        !_salesForecastScopeInitialized || _salesForecastOutletId != outletId;
-    _salesForecastOutletId = outletId;
+    final effectiveOutletId = outletId == allOutletsId ? null : outletId;
+    final scopeChanged = !_salesForecastScopeInitialized ||
+        _salesForecastOutletId != effectiveOutletId;
+    _salesForecastOutletId = effectiveOutletId;
     _salesForecastScopeInitialized = true;
     if (scopeChanged) _salesForecast = null;
     _salesForecastLoading = true;
@@ -492,7 +460,7 @@ class InventoryStore extends ChangeNotifier {
 
     try {
       final forecast = await sl.predictionRemoteDataSource.salesForecast(
-        outletId: outletId,
+        outletId: effectiveOutletId,
         horizonDays: horizonDays,
       );
       if (requestVersion == _salesForecastRequestVersion) {

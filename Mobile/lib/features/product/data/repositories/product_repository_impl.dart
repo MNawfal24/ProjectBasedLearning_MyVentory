@@ -2,7 +2,7 @@ import 'package:myventory/features/product/data/product_remote_datasource.dart';
 import 'package:myventory/features/product/domain/entities/product.dart';
 import 'package:myventory/features/product/domain/repositories/product_repository.dart';
 
-/// Implementasi repositori produk yang didukung oleh API Laravel (Sanctum).
+/// Implementasi repositori produk yang didukung oleh API backend (token).
 class ProductRepositoryImpl implements ProductRepository {
   final ProductRemoteDataSource _remote;
 

@@ -12,7 +12,6 @@ from .config import BASE_DIR, Config
 from .extensions import csrf, db, limiter, login_manager
 from .models import User
 from .seeders import seed_all
-from .web_api import web_api
 
 
 def create_app(config_object=None) -> Flask:
@@ -42,14 +41,11 @@ def create_app(config_object=None) -> Flask:
 
     @login_manager.unauthorized_handler
     def unauthorized():
-        if request.path.startswith("/web-api"):
-            return jsonify({"message": "Unauthenticated."}), 401
         return jsonify({"message": "Unauthenticated."}), 401
 
     csrf.exempt(api_v1)
 
     app.register_blueprint(api_v1)
-    app.register_blueprint(web_api)
 
     @app.cli.command("init-db")
     def init_db_command():
@@ -64,7 +60,7 @@ def create_app(config_object=None) -> Flask:
 
     @app.errorhandler(HTTPException)
     def handle_http_error(error):
-        if request.path.startswith(("/api/", "/web-api")):
+        if request.path.startswith("/api/"):
             response = error.get_response()
             response.data = json.dumps({"message": error.description})
             response.content_type = "application/json"
@@ -76,7 +72,7 @@ def create_app(config_object=None) -> Flask:
     @app.errorhandler(Exception)
     def handle_exception(error):
         app.logger.exception(error)
-        if request.path.startswith(("/api/", "/web-api")):
+        if request.path.startswith("/api/"):
             return jsonify({"message": "Server Error"}), 500
         return render_template("index.html", app_name="MyVentory", assets=_assets()), 500
 
@@ -96,8 +92,10 @@ def create_app(config_object=None) -> Flask:
     def spa(path):
         if not path:
             return redirect("/dashboard" if current_user.is_authenticated else "/login")
-        if path.startswith(("api/", "web-api/")):
+        if path.startswith("api/"):
             return jsonify({"message": "Not Found"}), 404
+        if path == "web-api" or path.startswith("web-api/"):
+            return jsonify({"message": "The web-api endpoint has been removed. Use /api/v1."}), 410
         if path.startswith("static/dist/"):
             return send_from_directory(BASE_DIR / "static" / "dist", path[len("static/dist/") :])
         for folder in (BASE_DIR / "public", BASE_DIR / "static" / "dist"):
