@@ -1,3 +1,5 @@
+import json
+
 from .utils import date_iso, f, iso
 
 
@@ -20,7 +22,13 @@ def outlet_resource(outlet) -> dict:
     }
 
 
-def product_resource(product, stock=None, sold_quantity: int = 0) -> dict:
+def product_resource(product, stock=None, sold_quantity: int = 0, totals=None) -> dict:
+    if stock is not None:
+        outlet_id, stock_id = stock.outlet_id, stock.id
+        quantity, minimum = f(stock.quantity), f(stock.min_quantity)
+    else:
+        outlet_id, stock_id = None, None
+        quantity, minimum = (f(totals[0]), f(totals[1])) if totals is not None else (0.0, 0.0)
     return {
         "id": product.id,
         "sku": product.sku,
@@ -33,10 +41,10 @@ def product_resource(product, stock=None, sold_quantity: int = 0) -> dict:
         "supplier_phone": product.supplier_phone,
         "is_active": bool(product.is_active),
         "sold_quantity": int(sold_quantity or 0),
-        "outlet_id": stock.outlet_id if stock else None,
-        "stock_id": stock.id if stock else None,
-        "stock": f(stock.quantity) if stock else 0.0,
-        "min_stock": f(stock.min_quantity) if stock else 0.0,
+        "outlet_id": outlet_id,
+        "stock_id": stock_id,
+        "stock": quantity,
+        "min_stock": minimum,
         "created_at": iso(product.created_at),
         "updated_at": iso(product.updated_at),
     }
@@ -95,6 +103,40 @@ def movement_resource(movement, include_relations: bool = True) -> dict:
             }
     return data
 
+
+def notification_resource(notification, is_read: bool = False) -> dict:
+    data = {}
+    if notification.data:
+        try:
+            data = json.loads(notification.data)
+        except (TypeError, ValueError):
+            data = {}
+    return {
+        "id": notification.id,
+        "type": notification.type,
+        "title": notification.title,
+        "body": notification.body,
+        "data": data,
+        "target_type": notification.target_type,
+        "target_user_id": notification.target_user_id,
+        "outlet_id": notification.outlet_id,
+        "product_id": notification.product_id,
+        "created_by": notification.created_by,
+        "is_read": is_read,
+        "created_at": iso(notification.created_at),
+    }
+
+def push_device_resource(device) -> dict:
+    return {
+        "id": device.id,
+        "user_id": device.user_id,
+        "user_name": device.user.name if device.user else None,
+        "user_email": device.user.email if device.user else None,
+        "platform": device.platform,
+        "device_name": device.device_name,
+        "last_seen_at": iso(device.last_seen_at),
+        "created_at": iso(device.created_at),
+    }
 
 def transaction_resource(transaction, include_items: bool = True) -> dict:
     data = {

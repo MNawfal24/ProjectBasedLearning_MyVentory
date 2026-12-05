@@ -11,7 +11,7 @@ import PaymentMix from '../Components/PaymentMix.vue';
 import RankList from '../Components/RankList.vue';
 import RevenueChart from '../Components/RevenueChart.vue';
 import StatStrip from '../Components/StatStrip.vue';
-import { formatCompact, formatCurrency, formatDate, formatDateTime, formatNumber } from '../format';
+import { formatCurrency, formatDate, formatDateTime, formatNumber } from '../format';
 import { useAutoRefresh, visitWith } from '../ui';
 
 const props = defineProps({
@@ -79,7 +79,7 @@ const revenueDelta = computed(() =>
         : `${revenueUp.value ? '+' : ''}${String(revenueChange.value).replace('.', ',')}%`,
 );
 
-const revenueCompact = computed(() => `Rp ${formatCompact(props.stats.kpis.revenue.value)}`);
+const revenueCompact = computed(() => formatCurrency(props.stats.kpis.revenue.value));
 
 const hourItems = computed(() =>
     props.stats.hours.map((row) => ({ label: String(row.hour).padStart(2, '0'), value: row.transactions })),
@@ -140,8 +140,8 @@ const itemsPerReceipt = computed(() =>
                 <select
                     id="outlet-filter"
                     class="field w-auto"
-                    :value="filters.outlet ?? ''"
-                    @change="visitWith({ outlet: $event.target.value || null })"
+                    :value="filters.outlet_id ?? ''"
+                    @change="visitWith({ outlet_id: $event.target.value || null })"
                 >
                     <option value="">Semua outlet</option>
                     <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">{{ outlet.code }}</option>

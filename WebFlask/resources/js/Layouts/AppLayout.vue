@@ -21,6 +21,12 @@ const navigation = computed(() => {
 
     if (isAdmin.value) {
         items.push({ label: 'Akun', href: '/users', icon: 'users', match: (url) => url.startsWith('/users') });
+        items.push({
+            label: 'Notifikasi',
+            href: '/notifications',
+            icon: 'bell',
+            match: (url) => url.startsWith('/notifications'),
+        });
     }
 
     return items;

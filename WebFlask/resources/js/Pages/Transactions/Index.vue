@@ -76,13 +76,13 @@ function submit() {
 
 function resetFilters() {
     search.value = '';
-    visitWith({ search: null, outlet: null, payment: null, from: null, to: null, page: null });
+    visitWith({ search: null, outlet_id: null, payment: null, from: null, to: null, page: null });
 }
 
 const errorFor = (key) => form.errors[key];
 
 const hasFilters = computed(
-    () => Boolean(props.filters.search || props.filters.outlet || props.filters.payment || props.filters.from || props.filters.to),
+    () => Boolean(props.filters.search || props.filters.outlet_id || props.filters.payment || props.filters.from || props.filters.to),
 );
 </script>
 
@@ -117,8 +117,8 @@ const hasFilters = computed(
                     <select
                         id="outlet"
                         class="field w-auto"
-                        :value="filters.outlet ?? ''"
-                        @change="visitWith({ outlet: $event.target.value || null, page: null })"
+                        :value="filters.outlet_id ?? ''"
+                        @change="visitWith({ outlet_id: $event.target.value || null, page: null })"
                     >
                         <option value="">Semua</option>
                         <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">{{ outlet.code }}</option>

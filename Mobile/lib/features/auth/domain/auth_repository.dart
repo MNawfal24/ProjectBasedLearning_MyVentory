@@ -5,7 +5,7 @@ import '../data/auth_remote_datasource.dart';
 
 /// Kontrak repositori autentikasi.
 abstract class AuthRepository {
-  Future<bool> login(String email, String password);
+  Future<bool> login(String email, String password, {bool rememberMe = false});
   Future<void> logout();
   Future<Map<String, dynamic>?> me();
   bool get isAuthenticated;
@@ -15,7 +15,7 @@ abstract class AuthRepository {
   String? get error;
 }
 
-/// Implementasi repositori autentikasi berbasis Laravel Sanctum.
+/// Implementasi repositori autentikasi berbasis token API backend.
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remote;
 
@@ -41,15 +41,21 @@ class AuthRepositoryImpl implements AuthRepository {
   String? get error => _error;
 
   @override
-  Future<bool> login(String email, String password) async {
+  Future<bool> login(
+    String email,
+    String password, {
+    bool rememberMe = false,
+  }) async {
     _loading = true;
     _error = null;
     try {
       final data = await _remote.login(email: email, password: password);
       _token = data['token'] as String?;
       _user = data['user'] as Map<String, dynamic>?;
-      if (_token != null && _token!.isNotEmpty) {
+      if (_token != null && _token!.isNotEmpty && rememberMe) {
         await TokenStorage.write(_token!);
+      } else {
+        await TokenStorage.clear();
       }
       return true;
     } catch (e) {
@@ -75,6 +81,8 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Map<String, dynamic>?> me() async {
     try {
+      _token = await TokenStorage.read();
+      if ((_token ?? '').isEmpty) return null;
       _user = await _remote.me();
       return _user;
     } catch (e) {

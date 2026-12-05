@@ -18,6 +18,8 @@ else:
     raise SystemExit(f"Database {host}:{port} tidak siap.")
 PY
 
+flask --app wsgi init-db
+
 if [ "${MYVENTORY_SEED:-true}" = "true" ]; then
     flask --app wsgi seed
 fi

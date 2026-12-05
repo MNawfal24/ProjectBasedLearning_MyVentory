@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:myventory/features/product/domain/entities/product.dart';
 
-/// Akses data mentah ke endpoint produk, stok, dan ringkasan Laravel API.
+/// Akses data mentah ke endpoint produk, stok, dan ringkasan API backend.
 class ProductRemoteDataSource {
   final Dio dio;
 
@@ -22,7 +22,8 @@ class ProductRemoteDataSource {
   }
 
   /// Daftar produk beserta saldo stok di outlet tertentu dengan paginasi.
-  Future<Map<String, dynamic>> getProductsPaged({int page = 1, int perPage = 20, String? outletId}) async {
+  Future<Map<String, dynamic>> getProductsPaged(
+      {int page = 1, int perPage = 20, String? outletId}) async {
     final query = <String, dynamic>{
       'page': page,
       'per_page': perPage,
@@ -32,16 +33,19 @@ class ProductRemoteDataSource {
     }
     final response = await dio.get('/products', queryParameters: query);
     final data = response.data as Map<String, dynamic>;
-    
+
     final list = (data['data'] as List? ?? <dynamic>[]);
     final meta = data['meta'] ?? data;
-    final int currentPage = meta['current_page'] ?? data['current_page'] ?? page;
+    final int currentPage =
+        meta['current_page'] ?? data['current_page'] ?? page;
     final int lastPage = meta['last_page'] ?? data['last_page'] ?? 1;
-    
+
     return {
-      'data': list.map((e) => _productFromJson(e as Map<String, dynamic>)).toList(),
+      'data':
+          list.map((e) => _productFromJson(e as Map<String, dynamic>)).toList(),
       'current_page': currentPage,
       'last_page': lastPage,
+      'total': meta['total'] ?? data['total'] ?? list.length,
     };
   }
 
@@ -57,13 +61,15 @@ class ProductRemoteDataSource {
 
   /// Tambah produk (termasuk saldo stok awal jika disediakan).
   Future<Product> addProduct(Product product) async {
-    final response = await dio.post('/products', data: _productToRequest(product));
+    final response =
+        await dio.post('/products', data: _productToRequest(product));
     return _productFromJson(response.data['data'] as Map<String, dynamic>);
   }
 
   /// Perbarui produk (informasi produk tanpa mengubah saldo stok yang tercatat di ledger).
   Future<Product> updateProduct(Product product) async {
-    final response = await dio.patch('/products/${product.id}', data: _updateProductToRequest(product));
+    final response = await dio.patch('/products/${product.id}',
+        data: _updateProductToRequest(product));
     return _productFromJson(response.data['data'] as Map<String, dynamic>);
   }
 
@@ -81,7 +87,8 @@ class ProductRemoteDataSource {
     if (outletId != null && outletId.isNotEmpty) {
       data['outlet_id'] = outletId;
     }
-    final response = await dio.patch('/products/$productId/supplier', data: data);
+    final response =
+        await dio.patch('/products/$productId/supplier', data: data);
     return _productFromJson(response.data['data'] as Map<String, dynamic>);
   }
 
@@ -112,20 +119,50 @@ class ProductRemoteDataSource {
     await dio.patch('/stocks/$stockId', data: {'min_quantity': minQuantity});
   }
 
+  /// Baris stok per outlet per produk dari `/stocks`. Ini sumber angka stok
+  /// satuan (bukan gabungan semua outlet), termasuk `min_quantity` tiap outlet.
+  Future<Map<String, dynamic>> getStocksPaged({
+    int page = 1,
+    int perPage = 100,
+    String? outletId,
+  }) async {
+    final query = <String, dynamic>{
+      'page': page,
+      'per_page': perPage,
+    };
+    if (outletId != null && outletId.isNotEmpty && outletId != 'all') {
+      query['outlet_id'] = outletId;
+    }
+    final response = await dio.get('/stocks', queryParameters: query);
+    final data = response.data as Map<String, dynamic>;
+    final list = (data['data'] as List? ?? <dynamic>[]);
+    final meta = data['meta'] ?? data;
+    return {
+      'data': list
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(),
+      'last_page': meta['last_page'] ?? data['last_page'] ?? 1,
+      'current_page': meta['current_page'] ?? data['current_page'] ?? page,
+    };
+  }
+
   /// Daftar outlet.
   Future<List<Map<String, dynamic>>> getOutlets() async {
     final response = await dio.get('/outlets');
     return (response.data['data'] as List).cast<Map<String, dynamic>>();
   }
 
-  /// Ringkasan dashboard.
-  Future<Map<String, dynamic>> getDashboardSummary({int days = 30, String? outletId}) async {
+  /// Ringkasan dashboard lengkap: stats, recent transactions, outlets, forecast.
+  Future<Map<String, dynamic>> getDashboardSummary(
+      {int days = 30, String? outletId}) async {
     final query = <String, dynamic>{'days': days};
     if (outletId != null && outletId.isNotEmpty) {
       query['outlet_id'] = outletId;
     }
-    final response = await dio.get('/dashboard/summary', queryParameters: query);
-    return response.data['stats'] as Map<String, dynamic>;
+    final response =
+        await dio.get('/dashboard/summary', queryParameters: query);
+    return (response.data as Map).cast<String, dynamic>();
   }
 
   Product _productFromJson(Map<String, dynamic> json) {

@@ -17,6 +17,10 @@ class StockLedger:
         note: str | None = None,
         occurred_at: datetime | None = None,
     ) -> StockMovement:
+        stock = self.stock_row(outlet, product)
+        previous_quantity = float(stock.quantity)
+        previous_minimum = float(stock.min_quantity)
+
         movement = StockMovement(
             outlet_id=outlet.id,
             product_id=product.id,
@@ -31,14 +35,26 @@ class StockLedger:
         db.session.add(movement)
         db.session.flush()
         self.refresh_balance(outlet, product)
+        self._notify(stock, previous_quantity, previous_minimum)
         return movement
 
     def set_minimum(self, outlet: Outlet, product: Product, minimum: float) -> Stock:
         stock = self.stock_row(outlet, product)
+        previous_quantity = float(stock.quantity)
+        previous_minimum = float(stock.min_quantity)
         stock.min_quantity = minimum
         stock.updated_at = datetime.utcnow()
         db.session.flush()
+        self._notify(stock, previous_quantity, previous_minimum)
         return stock
+
+    @staticmethod
+    def _notify(stock: Stock, previous_quantity: float, previous_minimum: float) -> None:
+        from .notifications import NotificationService
+
+        NotificationService().queue_stock_transition(
+            stock, previous_quantity, previous_minimum
+        )
 
     def refresh_balance(self, outlet: Outlet, product: Product) -> Stock:
         stock = self.stock_row(outlet, product)

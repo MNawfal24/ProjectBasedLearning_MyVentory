@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'package:myventory/core/app_state.dart';
 import 'package:myventory/core/settings/app_settings.dart';
 import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/features/product/domain/entities/product.dart';
+import 'package:myventory/injection_container.dart';
 import 'package:myventory/widgets/app_theme.dart';
 
-/// Daftar notifikasi stok yang dihitung dari API Laravel.
+/// Daftar notifikasi stok yang dihitung dari API backend.
 ///
 /// Notifikasi memakai stok aktual outlet terpilih dari endpoint produk (sama
 /// dengan Dashboard, Products, dan halaman Stock di web).
@@ -24,6 +26,11 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
+  List<Map<String, dynamic>> _notifications = [];
+  bool _notificationsLoading = false;
+  String? _notificationsError;
+  int _unread = 0;
+
   @override
   void initState() {
     super.initState();
@@ -32,28 +39,68 @@ class _NotificationsPageState extends State<NotificationsPage> {
     });
   }
 
+  @override
+  void dispose() {
+    _markAllRead();
+    super.dispose();
+  }
+
   Future<void> _bootstrap() async {
     if (widget.store.products.isEmpty) {
       await widget.store.load();
     }
     // Seluruh produk (bukan hanya halaman pertama) agar tidak ada stok kritis terlewat.
     await widget.store.loadAllProducts();
+    await _loadNotifications();
   }
 
   Future<void> _refresh() async {
     await widget.store.load(page: widget.store.currentPage);
     await widget.store.loadAllProducts();
+    await _loadNotifications();
   }
 
+  Future<void> _loadNotifications() async {
+    if (!mounted) return;
+    setState(() {
+      _notificationsLoading = true;
+      _notificationsError = null;
+    });
+    try {
+      final page = await sl.notificationRemoteDataSource.fetchPage(perPage: 50);
+      if (!mounted) return;
+      setState(() {
+        _notifications = page['data'] as List<Map<String, dynamic>>;
+        _unread = page['unread'] as int;
+      });
+      notificationCenter.setUnread(_unread);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _notificationsError = 'Notifikasi belum dapat dimuat.');
+    } finally {
+      if (mounted) setState(() => _notificationsLoading = false);
+    }
+  }
+
+  /// Halaman ini adalah tempat membaca, jadi notifikasi ditandai terbaca saat
+  /// pengguna meninggalkannya. Badge lonceng ikut diperbarui.
+  Future<void> _markAllRead() async {
+    if (_unread <= 0) return;
+    try {
+      final remaining = await sl.notificationRemoteDataSource.markAllRead();
+      notificationCenter.setUnread(remaining);
+    } catch (_) {
+      // Biarkan status terbaca dicoba lagi pada kunjungan berikutnya.
+    }
+  }
+
+  /// Ambang batas dibaca dari `min_stock` tiap produk (server), sumber yang
+  /// sama dengan dashboard web, jadi tidak ada angka lokal yang bisa berbeda.
   List<Product> get _lowStockProducts {
-    final threshold = widget.settings.lowStockThreshold;
     final source = widget.store.allProducts.isNotEmpty
         ? widget.store.allProducts
         : widget.store.products;
-    final items = source
-        .where((product) =>
-            product.stock <= threshold || product.isLowStock)
-        .toList();
+    final items = source.where((product) => product.isLowStock).toList();
     items.sort((a, b) => a.stock.compareTo(b.stock));
     return items;
   }
@@ -82,8 +129,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               if (!widget.settings.notificationsEnabled) {
                 return _DisabledState(
                   textFamily: textFamily,
-                  onEnable: () =>
-                      widget.settings.setNotificationsEnabled(true),
+                  onEnable: () => widget.settings.setNotificationsEnabled(true),
                 );
               }
 
@@ -112,8 +158,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Stok di bawah ${widget.settings.lowStockThreshold.toStringAsFixed(0)} '
-                      'atau sudah melewati batas minimum produk akan muncul di sini.',
+                      'Produk yang stoknya sudah menyentuh batas minimumnya akan '
+                      'muncul di sini.',
                       style: TextStyle(
                         color: context.appTextSecondary,
                         fontFamily: textFamily,
@@ -133,7 +179,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Sumber data: stok ${widget.store.selectedOutletLabel} dari API Laravel, sama dengan dashboard web.',
+                              'Sumber data: stok ${widget.store.selectedOutletLabel} dari API backend, sama dengan dashboard web.',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: context.appTextPrimary,
@@ -145,6 +191,67 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    if (_notificationsLoading)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: LinearProgressIndicator(color: AppTheme.primary),
+                      )
+                    else if (_notificationsError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          _notificationsError!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.appTextSecondary,
+                            fontFamily: textFamily,
+                          ),
+                        ),
+                      )
+                    else if (_notifications.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          Text(
+                            'Notifikasi',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: context.appTextSecondary,
+                              fontFamily: textFamily,
+                            ),
+                          ),
+                          if (_unread > 0) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primary,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '$_unread baru',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      ..._notifications.map(
+                        (message) => _NotificationMessageCard(
+                          message: message,
+                          textFamily: textFamily,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     if (items.isEmpty)
                       _EmptyState(textFamily: textFamily)
                     else ...[
@@ -172,6 +279,116 @@ class _NotificationsPageState extends State<NotificationsPage> {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _NotificationMessageCard extends StatelessWidget {
+  final Map<String, dynamic> message;
+  final String textFamily;
+
+  const _NotificationMessageCard({
+    required this.message,
+    required this.textFamily,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final type = message['type']?.toString() ?? 'custom';
+    final isRead = message['is_read'] == true;
+    final isStock = type == 'low_stock' || type == 'out_of_stock';
+    final isOut = type == 'out_of_stock';
+    final accent = isStock
+        ? (isOut ? AppTheme.danger : AppTheme.warning)
+        : AppTheme.primary;
+    final icon = isStock
+        ? (isOut
+            ? Icons.remove_shopping_cart_outlined
+            : Icons.warning_amber_rounded)
+        : Icons.campaign_outlined;
+    final label = switch (type) {
+      'low_stock' => 'Stok rendah',
+      'out_of_stock' => 'Stok habis',
+      _ => 'Pesan admin',
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isRead
+            ? context.appSurface
+            : accent.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: accent.withValues(alpha: isRead ? 0.18 : 0.45),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: accent),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        message['title']?.toString() ?? label,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: context.appTextPrimary,
+                          fontFamily: textFamily,
+                        ),
+                      ),
+                    ),
+                    if (!isRead)
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: AppTheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  message['body']?.toString() ?? '',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: context.appTextSecondary,
+                    fontFamily: textFamily,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: accent,
+                    fontFamily: textFamily,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -256,7 +473,7 @@ class _NotificationCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       'Sisa ${product.stock} ${product.unit} • '
-                      'batas ${settings.lowStockThreshold.toStringAsFixed(0)}',
+                      'batas ${product.minStock}',
                       style: TextStyle(
                         fontSize: 12,
                         color: context.appTextSecondary,
@@ -447,7 +664,7 @@ class _DisabledState extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Aktifkan notifikasi untuk melihat peringatan stok dari API Laravel.',
+                'Aktifkan notifikasi untuk melihat peringatan stok dari API backend.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,

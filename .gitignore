@@ -29,3 +29,17 @@ static/dist/
 
 # Logs
 *.log
+
+# Firebase credentials. Both are machine-specific: the Android client config
+# carries an API key and the service account is a server secret. Copy the
+# example and add your own files; never commit the real ones.
+secrets/
+**/service-account*.json
+**/firebase-service-account.json
+**/google-services.json
+!**/google-services.json.example
+
+# Android signing material
+*.jks
+*.keystore
+key.properties

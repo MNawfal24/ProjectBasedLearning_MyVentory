@@ -106,15 +106,15 @@ ML/data/Stock.csv + ItemMaster.csv
   `generate_stock_data.py`. Isinya simulasi ledger dari penjualan asli, jadi
   saldo stok di dashboard adalah keadaan simulasi pada tanggal terakhir berkas
   (2025-09-30), bukan stok fisik hari ini.
-- `ML/artifacts/` **tidak ada** di repo, dan folder pelatihan juga tidak ada.
-  Akibatnya API melaporkan kelima model `unavailable` dan endpoint prediksi
-  menjawab `503`; bagian lain aplikasi tetap berjalan.
+- Artefak `sales_forecast` ada di `API/artifacts/sales_forecast/1.0.0/`
+  (`model.pkl` + `metadata.json`). Model ini dimuat API dan endpoint prediksi
+  aktif; artefak lainnya tidak dipakai runtime.
 - `ML/README.md` masih kosong.
 
-Untuk mengaktifkan prediksi, artefak harus dihasilkan dengan kontrak direktori
-`ML/artifacts/<model_id>/<versi>/` berisi `model.joblib` dan `metadata.json`
-(lengkap dengan versi, daftar fitur, dan metrik kualitas hasil holdout). Setelah
-artefak ada, `docker compose --profile api up -d` akan memuatnya otomatis.
+Kontrak direktori artefak: `API/artifacts/sales_forecast/<versi>/` berisi
+`model.pkl` dan `metadata.json` (versi, daftar fitur, metrik kualitas hasil
+holdout). Setelah artefak ada, `docker compose --profile api up -d` memuatnya
+otomatis.
 
 ## Menjalankan skrip
 

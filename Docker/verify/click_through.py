@@ -61,11 +61,11 @@ def run() -> None:
             page.wait_for_timeout(400)
             record(f"Period {label}", "click", page.locator("main p").first.inner_text())
 
-        with page.expect_response(lambda r: "outlet=2" in r.url and r.status == 200):
+        with page.expect_response(lambda r: "outlet_id=2" in r.url and r.status == 200):
             page.select_option("#outlet-filter", label="SHOP002")
         page.wait_for_timeout(400)
         record("Outlet filter", "select SHOP002", page.locator("main p").first.inner_text())
-        with page.expect_response(lambda r: "outlet=" not in r.url and r.status == 200):
+        with page.expect_response(lambda r: "outlet_id=" not in r.url and r.status == 200):
             page.select_option("#outlet-filter", label="Semua outlet")
         page.wait_for_timeout(400)
 

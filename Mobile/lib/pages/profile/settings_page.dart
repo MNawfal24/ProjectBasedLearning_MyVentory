@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'package:myventory/core/settings/app_settings.dart';
 import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/widgets/app_theme.dart';
-import 'notifications_page.dart';
 
-/// Pengaturan aplikasi: mode gelap/terang dan notifikasi.
+/// Pengaturan aplikasi: mode gelap/terang.
 ///
-/// Isi notifikasi dihitung dari data stok dan prediksi yang dikirim API
-/// Laravel, bukan dari data contoh di aplikasi.
+/// Ambang stok rendah tidak diatur di sini karena nilainya per produk dan
+/// tersimpan di server (`Stock.min_quantity`), sama dengan dashboard web.
 class SettingsPage extends StatefulWidget {
   final AppSettings settings;
   final InventoryStore store;
@@ -25,52 +23,6 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  late final TextEditingController _lowController;
-  late final TextEditingController _safeController;
-  bool _savingThresholds = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _lowController = TextEditingController(
-      text: widget.settings.lowStockThreshold.toStringAsFixed(0),
-    );
-    _safeController = TextEditingController(
-      text: widget.settings.safeStockThreshold.toStringAsFixed(0),
-    );
-  }
-
-  @override
-  void dispose() {
-    _lowController.dispose();
-    _safeController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _saveThresholds() async {
-    final low = double.tryParse(_lowController.text.trim());
-    final safe = double.tryParse(_safeController.text.trim());
-
-    if (low == null || safe == null || low < 0 || safe < 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Batas stok harus berupa angka positif.')),
-      );
-      return;
-    }
-
-    setState(() => _savingThresholds = true);
-    await widget.settings.updateThresholds(low: low, safe: safe);
-    if (!mounted) return;
-    setState(() => _savingThresholds = false);
-
-    _lowController.text = widget.settings.lowStockThreshold.toStringAsFixed(0);
-    _safeController.text = widget.settings.safeStockThreshold.toStringAsFixed(0);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Batas stok berhasil disimpan.')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final textFamily =
@@ -106,7 +58,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Sesuaikan tampilan dan notifikasi sesuai kebutuhan Anda.',
+                    'Sesuaikan tampilan sesuai kebutuhan Anda.',
                     style: TextStyle(
                       color: context.appTextSecondary,
                       fontFamily: textFamily,
@@ -141,156 +93,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         onChanged: widget.settings.setDarkMode,
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 14),
-                  _SectionCard(
-                    title: 'Notifikasi',
-                    icon: Icons.notifications_active_outlined,
-                    children: [
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          'Aktifkan Notifikasi',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: context.appTextPrimary,
-                            fontFamily: textFamily,
-                          ),
-                        ),
-                        subtitle: Text(
-                          widget.settings.notificationsEnabled
-                              ? 'Peringatan stok rendah ditampilkan'
-                              : 'Semua notifikasi dimatikan',
-                          style: TextStyle(
-                            color: context.appTextSecondary,
-                            fontFamily: textFamily,
-                          ),
-                        ),
-                        value: widget.settings.notificationsEnabled,
-                        activeThumbColor: AppTheme.primary,
-                        onChanged: widget.settings.setNotificationsEnabled,
-                      ),
-                      const Divider(height: 24),
-                      Text(
-                        'Batas Stok',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: context.appTextPrimary,
-                          fontFamily: textFamily,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Stok di bawah batas "Low" memunculkan notifikasi. '
-                        'Stok di atas batas "Safe" dianggap aman.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.appTextSecondary,
-                          fontFamily: textFamily,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _ThresholdField(
-                              controller: _lowController,
-                              label: 'Low (notif)',
-                              icon: Icons.warning_amber_outlined,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _ThresholdField(
-                              controller: _safeController,
-                              label: 'Safe (aman)',
-                              icon: Icons.verified_outlined,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: widget.settings.notificationsEnabled
-                                  ? () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => NotificationsPage(
-                                            store: widget.store,
-                                            settings: widget.settings,
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  : null,
-                              style: OutlinedButton.styleFrom(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              icon: const Icon(Icons.list_alt_rounded, size: 18),
-                              label: const Text('Lihat Notifikasi'),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed:
-                                  _savingThresholds ? null : _saveThresholds,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppTheme.primary,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              icon: _savingThresholds
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Icon(Icons.save_outlined, size: 18),
-                              label: const Text('Simpan'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.cloud_sync_outlined,
-                            color: AppTheme.primary),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Notifikasi diambil dari API Laravel: stok aktual dari '
-                            'endpoint produk dan prediksi permintaan dari model ML. '
-                            'Tidak ada angka yang dikarang di aplikasi.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: context.appTextPrimary,
-                              fontFamily: textFamily,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 ],
               ),
@@ -354,32 +156,6 @@ class _SectionCard extends StatelessWidget {
           const SizedBox(height: 6),
           ...children,
         ],
-      ),
-    );
-  }
-}
-
-class _ThresholdField extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  final IconData icon;
-
-  const _ThresholdField({
-    required this.controller,
-    required this.label,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      keyboardType: const TextInputType.numberWithOptions(decimal: false),
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, size: 18),
-        isDense: true,
       ),
     );
   }

@@ -1,6 +1,6 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -18,6 +18,11 @@ const props = defineProps({
 
 const showForm = ref(false);
 const resetting = ref(null);
+const editing = ref(null);
+const deleting = ref(null);
+
+const page = usePage();
+const currentUserId = computed(() => page.props.authUser?.id ?? null);
 
 const form = useForm({
     name: '',
@@ -26,6 +31,8 @@ const form = useForm({
 });
 
 const passwordForm = useForm({ password: '' });
+const editForm = useForm({ name: '', email: '' });
+const deleteForm = useForm({});
 
 function openCreate() {
     form.reset();
@@ -53,6 +60,32 @@ function submitReset() {
     passwordForm.patch(`/users/${resetting.value.id}/password`, {
         preserveScroll: true,
         onSuccess: () => (resetting.value = null),
+    });
+}
+
+function openEdit(user) {
+    editing.value = user;
+    editForm.name = user.name;
+    editForm.email = user.email;
+    editForm.clearErrors();
+}
+
+function submitEdit() {
+    editForm.patch(`/users/${editing.value.id}`, {
+        preserveScroll: true,
+        onSuccess: () => (editing.value = null),
+    });
+}
+
+function openDelete(user) {
+    deleting.value = user;
+    deleteForm.clearErrors();
+}
+
+function submitDelete() {
+    deleteForm.delete(`/users/${deleting.value.id}`, {
+        preserveScroll: true,
+        onSuccess: () => (deleting.value = null),
     });
 }
 </script>
@@ -84,9 +117,20 @@ function submitReset() {
                             </Badge>
                         </div>
                         <p class="mt-0.5 truncate text-2xs text-muted">{{ user.email }}</p>
-                        <div class="mt-1.5 flex items-baseline justify-between gap-3">
+                        <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                             <span class="text-2xs text-muted">Dibuat {{ formatDateTime(user.created_at) }}</span>
-                            <button type="button" class="link-inline text-xs" @click="openReset(user)">Ubah sandi</button>
+                            <div class="flex items-baseline gap-3">
+                                <button type="button" class="link-inline text-xs" @click="openEdit(user)">Edit</button>
+                                <button type="button" class="link-inline text-xs" @click="openReset(user)">Ubah sandi</button>
+                                <button
+                                    v-if="user.id !== currentUserId"
+                                    type="button"
+                                    class="link-inline text-xs text-danger"
+                                    @click="openDelete(user)"
+                                >
+                                    Hapus
+                                </button>
+                            </div>
                         </div>
                     </li>
                 </ul>
@@ -113,9 +157,20 @@ function submitReset() {
                             </TableCell>
                             <TableCell class="numeric text-xs text-muted">{{ formatDateTime(user.created_at) }}</TableCell>
                             <TableCell class="text-right">
-                                <button type="button" class="link-inline text-xs" @click="openReset(user)">
-                                    Ubah sandi
-                                </button>
+                                <div class="flex justify-end gap-3">
+                                    <button type="button" class="link-inline text-xs" @click="openEdit(user)">Edit</button>
+                                    <button type="button" class="link-inline text-xs" @click="openReset(user)">
+                                        Ubah sandi
+                                    </button>
+                                    <button
+                                        v-if="user.id !== currentUserId"
+                                        type="button"
+                                        class="link-inline text-xs text-danger"
+                                        @click="openDelete(user)"
+                                    >
+                                        Hapus
+                                    </button>
+                                </div>
                             </TableCell>
                         </TableRow>
                     </TableBody>
@@ -178,6 +233,48 @@ function submitReset() {
                 <div class="flex justify-end gap-2 border-t border-line pt-3">
                     <Button variant="outline" @click="resetting = null">Batal</Button>
                     <Button type="submit" :disabled="passwordForm.processing">Simpan</Button>
+                </div>
+            </form>
+        </Modal>
+        <Modal
+            :open="editing !== null"
+            title="Edit akun"
+            :description="editing ? `Perbarui nama dan email ${editing.name}.` : ''"
+            @close="editing = null"
+        >
+            <form class="space-y-4" @submit.prevent="submitEdit">
+                <div>
+                    <Label for="edit-user-name" class="mb-1">Nama</Label>
+                    <Input id="edit-user-name" v-model="editForm.name" type="text" maxlength="255" />
+                    <p v-if="editForm.errors.name" class="mt-1 text-xs text-danger">{{ editForm.errors.name }}</p>
+                </div>
+
+                <div>
+                    <Label for="edit-user-email" class="mb-1">Email</Label>
+                    <Input id="edit-user-email" v-model="editForm.email" type="email" maxlength="255" />
+                    <p v-if="editForm.errors.email" class="mt-1 text-xs text-danger">{{ editForm.errors.email }}</p>
+                </div>
+
+                <div class="flex justify-end gap-2 border-t border-line pt-3">
+                    <Button variant="outline" @click="editing = null">Batal</Button>
+                    <Button type="submit" :disabled="editForm.processing">Simpan</Button>
+                </div>
+            </form>
+        </Modal>
+
+        <Modal
+            :open="deleting !== null"
+            title="Hapus akun"
+            :description="deleting ? `Akun ${deleting.name} (${deleting.email}) akan dihapus permanen.` : ''"
+            @close="deleting = null"
+        >
+            <form class="space-y-4" @submit.prevent="submitDelete">
+                <p class="text-body text-muted">Akun ini tidak akan bisa masuk lagi ke aplikasi mobile.</p>
+                <p v-if="deleteForm.errors.user" class="text-xs text-danger">{{ deleteForm.errors.user }}</p>
+
+                <div class="flex justify-end gap-2 border-t border-line pt-3">
+                    <Button variant="outline" @click="deleting = null">Batal</Button>
+                    <Button type="submit" variant="destructive" :disabled="deleteForm.processing">Hapus</Button>
                 </div>
             </form>
         </Modal>

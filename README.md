@@ -29,6 +29,9 @@ browser selalu konsisten.
 
 Semua angka dihitung dari data yang tersimpan, tidak ada nilai contoh di layar.
 
+Panduan lengkap langkah demi langkah (backend, dashboard, mobile, dan notifikasi)
+ada di [Docs/run.md](Docs/run.md).
+
 ## Menjalankan dengan Docker
 
 Hanya butuh Docker dan Docker Compose. Seluruh aplikasi berjalan di dalam container,

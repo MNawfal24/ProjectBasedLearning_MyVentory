@@ -166,6 +166,78 @@ class PersonalAccessToken(db.Model):
     created_at = db.Column(db.DateTime, nullable=True)
     updated_at = db.Column(db.DateTime, nullable=True)
 
+class PushDevice(db.Model):
+    __tablename__ = "push_devices"
+
+    id = db.Column(ID_TYPE, primary_key=True)
+    user_id = db.Column(
+        db.BigInteger, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token = db.Column(db.String(512), nullable=False, unique=True)
+    platform = db.Column(db.String(16), nullable=False, default="android")
+    device_name = db.Column(db.String(64), nullable=True)
+    last_seen_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=True)
+    updated_at = db.Column(db.DateTime, nullable=True)
+
+    user = db.relationship("User")
+
+class Notification(db.Model):
+    __tablename__ = "notifications"
+
+    TYPE_LOW_STOCK = "low_stock"
+    TYPE_OUT_OF_STOCK = "out_of_stock"
+    TYPE_CUSTOM = "custom"
+    TYPES = (TYPE_LOW_STOCK, TYPE_OUT_OF_STOCK, TYPE_CUSTOM)
+
+    TARGET_ALL = "all"
+    TARGET_USER = "user"
+    TARGETS = (TARGET_ALL, TARGET_USER)
+
+    id = db.Column(ID_TYPE, primary_key=True)
+    type = db.Column(db.String(24), nullable=False, index=True)
+    title = db.Column(db.String(120), nullable=False)
+    body = db.Column(db.String(500), nullable=False)
+    data = db.Column(db.Text, nullable=True)
+    target_type = db.Column(db.String(16), nullable=False, default=TARGET_ALL)
+    target_user_id = db.Column(
+        db.BigInteger, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    outlet_id = db.Column(
+        db.BigInteger, db.ForeignKey("outlets.id", ondelete="SET NULL"), nullable=True
+    )
+    product_id = db.Column(
+        db.BigInteger, db.ForeignKey("products.id", ondelete="SET NULL"), nullable=True
+    )
+    created_by = db.Column(
+        db.BigInteger, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at = db.Column(db.DateTime, nullable=True, index=True)
+    updated_at = db.Column(db.DateTime, nullable=True)
+
+    target_user = db.relationship("User", foreign_keys=[target_user_id])
+    creator = db.relationship("User", foreign_keys=[created_by])
+    outlet = db.relationship("Outlet")
+    product = db.relationship("Product")
+
+class NotificationRead(db.Model):
+    __tablename__ = "notification_reads"
+
+    id = db.Column(ID_TYPE, primary_key=True)
+    notification_id = db.Column(
+        db.BigInteger,
+        db.ForeignKey("notifications.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    user_id = db.Column(
+        db.BigInteger, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    read_at = db.Column(db.DateTime, nullable=True)
+
+    __table_args__ = (
+        db.UniqueConstraint("notification_id", "user_id", name="notification_reads_unique"),
+    )
 
 def now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)

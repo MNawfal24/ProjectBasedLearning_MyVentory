@@ -26,6 +26,7 @@ def app():
         db.create_all()
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         outlet = Outlet(code="SHOP001", name="SHOP001", created_at=now, updated_at=now)
+        second = Outlet(code="SHOP002", name="SHOP002", created_at=now, updated_at=now)
         product = Product(
             sku="P001",
             name="Test Coffee",
@@ -39,6 +40,7 @@ def app():
         db.session.add_all(
             [
                 outlet,
+                second,
                 product,
                 User(
                     name="Admin",
@@ -59,7 +61,12 @@ def app():
             ]
         )
         db.session.flush()
-        db.session.add(Stock(outlet_id=outlet.id, product_id=product.id, quantity=10, min_quantity=3))
+        db.session.add_all(
+            [
+                Stock(outlet_id=outlet.id, product_id=product.id, quantity=10, min_quantity=3),
+                Stock(outlet_id=second.id, product_id=product.id, quantity=4, min_quantity=2),
+            ]
+        )
         db.session.commit()
     yield application
 
@@ -70,15 +77,15 @@ def client(app):
 
 
 def csrf_token(client, base_url="http://localhost:8080"):
-    response = client.get("/web-api/session", base_url=base_url)
+    response = client.get("/api/v1/auth/session", base_url=base_url)
     return response.get_json()["csrf_token"]
 
 
 def login(client, email="admin@myventory.com", password="admin123", base_url="http://localhost:8080"):
     token = csrf_token(client, base_url)
     return client.post(
-        "/web-api/login",
-        json={"email": email, "password": password},
+        "/api/v1/auth/login",
+        json={"email": email, "password": password, "client": "web"},
         headers={"X-CSRFToken": token},
         base_url=base_url,
     )

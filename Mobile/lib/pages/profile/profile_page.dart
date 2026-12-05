@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:myventory/core/app_state.dart';
 import 'package:myventory/core/controllers/auth_controller.dart';
-import 'package:myventory/core/settings/app_settings.dart';
 import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/widgets/app_theme.dart';
-import 'about_page.dart';
+import 'inventory_threshold_page.dart';
 import 'notifications_page.dart';
 import 'settings_page.dart';
 import 'store_management_page.dart';
@@ -22,120 +21,303 @@ class ProfilePage extends StatelessWidget {
     required this.onLogout,
   });
 
+  String get _name {
+    final name = auth.user?['name']?.toString().trim();
+    return (name == null || name.isEmpty) ? 'Pengguna' : name;
+  }
+
+  String get _email => auth.user?['email']?.toString() ?? '-';
+
+  String get _role {
+    final role = auth.user?['role']?.toString().toLowerCase();
+    if (role == 'admin') return 'Owner';
+    return 'Staff';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+    return AnimatedBuilder(
+      animation: Listenable.merge([appSettings, store, notificationCenter]),
+      builder: (context, _) {
+        return Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: context.appPageGradient,
+            ),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildTopBar(context),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Profile & Settings',
+                    style: TextStyle(
+                      fontSize: 22,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: context.appTextPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _buildIdentityCard(context),
+                  const SizedBox(height: 22),
+                  _buildPreferences(context),
+                  const SizedBox(height: 22),
+                  _buildNotifications(context),
+                  const SizedBox(height: 22),
+                  _buildLogoutButton(context),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: context.appPageGradient,
-        ),
-      ),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+  Widget _buildTopBar(BuildContext context) {
+    final alerts = notificationCenter.unread;
+    return Row(
+      children: [
+        Expanded(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Profile',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
+              Text(
+                'Welcome back',
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.3,
+                  color: context.appTextSecondary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.3,
+                  fontWeight: FontWeight.w700,
+                  color: context.appTextPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        InkWell(
+          onTap: () {
+            Navigator.of(context)
+                .push(
+                  MaterialPageRoute(
+                    builder: (_) => NotificationsPage(
+                      store: store,
+                      settings: appSettings,
+                    ),
+                  ),
+                )
+                .then((_) => notificationCenter.refresh());
+          },
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: context.appSurface,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: context.appBorder.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Center(
+                  child: Icon(
+                    Icons.notifications_none_rounded,
+                    size: 20,
                     color: context.appTextPrimary,
-                    fontFamily: textFamily,
                   ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: context.appSurface,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: context.isDarkMode ? 0.25 : 0.02,
+                if (alerts > 0)
+                  Positioned(
+                    top: 2,
+                    right: 2,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 16),
+                      height: 16,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: const BoxDecoration(
+                        color: AppTheme.danger,
+                        shape: BoxShape.circle,
                       ),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+                      alignment: Alignment.center,
+                      child: Text(
+                        alerts > 9 ? '9+' : '$alerts',
+                        style: const TextStyle(
+                          fontSize: 9,
+                          height: 1,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIdentityCard(BuildContext context) {
+    final branches = store.outlets.length;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppTheme.primary, AppTheme.brandBlue],
+        ),
+        borderRadius: BorderRadius.circular(AppTheme.radius),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.primary.withValues(alpha: 0.22),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleAvatar(
-                      radius: 42,
-                      backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
-                      child: Icon(
-                        Icons.store,
-                        size: 38,
-                        color: AppTheme.primary,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              height: 1.3,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.verified,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 15),
+                    const SizedBox(height: 2),
                     Text(
-                      auth.user?['name'] ?? 'Pengguna',
+                      '$_role · $_email',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.bold,
-                        color: context.appTextPrimary,
-                        fontFamily: textFamily,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      auth.user?['email'] ?? '-',
-                      style: TextStyle(
-                        color: context.appTextSecondary,
-                        fontFamily: textFamily,
+                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: 0.85),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-              AnimatedBuilder(
-                animation: appSettings,
-                builder: (context, _) => _StoreInfoCard(
-                  settings: appSettings,
-                  textFamily: textFamily,
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _IdentityStat(
+                  label: 'Business',
+                  value: appSettings.storeName,
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _IdentityStat(
+                  label: 'Active Branches',
+                  value: branches > 0 ? '$branches Outlets' : '—',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPreferences(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionLabel(context, 'Account & Store Preferences'),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: context.appSurface,
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            border: Border.all(color: context.appBorder.withValues(alpha: 0.4)),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primary.withValues(alpha: 0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
               _MenuItem(
                 icon: Icons.storefront_outlined,
-                title: 'Store Information',
-                subtitle: 'Manage your store profile',
+                title: 'Business Details',
+                subtitle: 'Manage store profile',
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => StoreManagementPage(settings: appSettings),
+                      builder: (_) =>
+                          StoreManagementPage(settings: appSettings),
                     ),
                   );
                 },
               ),
+              _divider(context),
               _MenuItem(
-                icon: Icons.notifications_none,
-                title: 'Notifications',
-                subtitle: 'Manage notification preferences',
+                icon: Icons.tune,
+                title: 'Inventory Threshold',
+                subtitle: 'Batas minimum tiap produk',
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => NotificationsPage(
-                        store: store,
-                        settings: appSettings,
-                      ),
+                      builder: (_) => InventoryThresholdPage(store: store),
                     ),
                   );
                 },
               ),
+              _divider(context),
               _MenuItem(
                 icon: Icons.settings_outlined,
                 title: 'Settings',
@@ -143,47 +325,103 @@ class ProfilePage extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => SettingsPage(
-                        settings: appSettings,
-                        store: store,
-                      ),
+                      builder: (_) =>
+                          SettingsPage(settings: appSettings, store: store),
                     ),
                   );
                 },
-              ),
-              _MenuItem(
-                icon: Icons.info_outline,
-                title: 'About Myventory',
-                subtitle: 'Smart Inventory for UMKM',
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AboutPage(),
-                    ),
-                  );
-                },
-              ),
-              const Divider(height: 1),
-              _MenuItem(
-                icon: Icons.logout,
-                title: 'Logout',
-                subtitle: 'Sign out of your account',
-                onTap: () => _confirmLogout(context),
-                textColor: AppTheme.danger,
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNotifications(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionLabel(context, 'Notification Configuration'),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: context.appSurface,
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            border: Border.all(color: context.appBorder.withValues(alpha: 0.4)),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primary.withValues(alpha: 0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              _ToggleRow(
+                title: 'Low Stock Alerts',
+                subtitle: 'Push alert when stock hits the minimum level',
+                value: appSettings.notificationsEnabled,
+                onChanged: appSettings.setNotificationsEnabled,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLogoutButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: () => _confirmLogout(context),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 15),
+          foregroundColor: context.appTextPrimary,
+          backgroundColor: context.appSurface,
+          side: BorderSide(color: context.appBorder.withValues(alpha: 0.6)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+          ),
+        ),
+        icon: const Icon(Icons.logout, size: 20),
+        label: const Text(
+          'Log Out',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
     );
   }
 
+  Widget _sectionLabel(BuildContext context, String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
+          color: context.appTextSecondary,
+        ),
+      ),
+    );
+  }
+
+  Widget _divider(BuildContext context) => Divider(
+        height: 1,
+        color: context.appBorder.withValues(alpha: 0.3),
+      );
+
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
+        title: const Text('Log out of MyVentory?'),
+        content: const Text('Data inventaris Anda tetap tersimpan di server.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -194,7 +432,7 @@ class ProfilePage extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: AppTheme.danger,
             ),
-            child: const Text('Logout'),
+            child: const Text('Log Out'),
           ),
         ],
       ),
@@ -207,130 +445,47 @@ class ProfilePage extends StatelessWidget {
       }
     }
   }
-
 }
 
-class _StoreInfoCard extends StatelessWidget {
-  final AppSettings settings;
-  final String textFamily;
+class _IdentityStat extends StatelessWidget {
+  final String label;
+  final String value;
 
-  const _StoreInfoCard({
-    required this.settings,
-    required this.textFamily,
-  });
+  const _IdentityStat({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
-    final address = settings.storeAddress.trim();
-    final hours = settings.storeOpeningHours.trim();
-
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: context.appSurface,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(
-              alpha: context.isDarkMode ? 0.25 : 0.02,
-            ),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.storefront_outlined, color: AppTheme.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Informasi Toko',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: context.appTextPrimary,
-                    fontFamily: textFamily,
-                  ),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => StoreManagementPage(settings: settings),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: Text('Edit', style: TextStyle(fontFamily: textFamily)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
           Text(
-            settings.storeName,
+            label,
             style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: context.appTextPrimary,
-              fontFamily: textFamily,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withValues(alpha: 0.75),
             ),
           ),
-          if (address.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _InfoRow(
-              icon: Icons.location_on_outlined,
-              text: address,
-              textFamily: textFamily,
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
             ),
-          ],
-          if (hours.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            _InfoRow(
-              icon: Icons.schedule_outlined,
-              text: hours,
-              textFamily: textFamily,
-            ),
-          ],
+          ),
         ],
       ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final String textFamily;
-
-  const _InfoRow({
-    required this.icon,
-    required this.text,
-    required this.textFamily,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: context.appTextSecondary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              color: context.appTextSecondary,
-              fontFamily: textFamily,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -340,58 +495,117 @@ class _MenuItem extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  final Color? textColor;
 
   const _MenuItem({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.textColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
-    final primary = AppTheme.primary;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: context.appBlueTint,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, size: 20, color: AppTheme.brandBlue),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: context.appTextPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: context.appTextSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: context.appTextSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-    return Material(
-      color: context.appSurface,
-      borderRadius: BorderRadius.circular(16),
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        leading: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: (textColor ?? primary).withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
+class _ToggleRow extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final bool value;
+  final Future<void> Function(bool) onChanged;
+
+  const _ToggleRow({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: context.appTextPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.appTextSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: Icon(
-            icon,
-            color: textColor ?? primary,
+          const SizedBox(width: 12),
+          Switch(
+            value: value,
+            onChanged: (next) => onChanged(next),
+            activeTrackColor: AppTheme.brandBlue,
+            activeThumbColor: Colors.white,
           ),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: textColor ?? context.appTextPrimary,
-            fontFamily: textFamily,
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: TextStyle(
-            color: context.appTextSecondary,
-            fontFamily: textFamily,
-          ),
-        ),
-        trailing: Icon(
-          Icons.chevron_right,
-          color: context.appTextSecondary,
-        ),
+        ],
       ),
     );
   }

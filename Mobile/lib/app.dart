@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:myventory/core/app_state.dart';
 import 'package:myventory/core/controllers/auth_controller.dart';
+import 'package:myventory/core/notifications/push_notification_service.dart';
 import 'data/inventory_store.dart';
 import 'pages/auth/landing_page.dart';
 import 'pages/dashboard/dashboard_page.dart';
@@ -109,20 +112,54 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int currentIndex = 0;
+  Timer? _unreadTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    appSettings.addListener(_syncPushNotifications);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         widget.store.load();
+        _syncPushNotifications();
+        notificationCenter.refresh();
       }
     });
+    // Notifikasi dari admin bisa datang kapan saja, jadi badge disegarkan
+    // berkala selama aplikasi terbuka.
+    _unreadTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => notificationCenter.refresh(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _unreadTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    appSettings.removeListener(_syncPushNotifications);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      notificationCenter.refresh();
+    }
+  }
+
+  void _syncPushNotifications() {
+    PushNotificationService.instance.sync(
+      enabled: appSettings.notificationsEnabled,
+      authToken: authController.token,
+    );
   }
 
   Future<void> _handleLogout() async {
+    await PushNotificationService.instance.unregister();
     if (widget.onLogout != null) {
       await widget.onLogout!();
     } else {
@@ -136,6 +173,7 @@ class _AppShellState extends State<AppShell> {
       DashboardPage(
         store: widget.store,
         onOpenProducts: () {
+          widget.store.selectFirstOutlet();
           setState(() {
             currentIndex = 1;
           });
@@ -157,6 +195,7 @@ class _AppShellState extends State<AppShell> {
           setState(() {
             currentIndex = index;
           });
+          if (index == 0) notificationCenter.refresh();
         },
       ),
     );

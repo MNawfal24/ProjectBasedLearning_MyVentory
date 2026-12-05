@@ -8,6 +8,7 @@ const form = useForm({
     email: '',
     password: '',
     remember: false,
+    client: 'web',
 });
 
 function submit(event) {

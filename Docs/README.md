@@ -31,15 +31,18 @@ Dashboard web (admin)      ──session───────┘              �
                                                                (internal)
 ```
 
-## Lima folder
+## Folder
 
 | Folder | Isi | Baca |
 |---|---|---|
 | `WebFlask/` | Dashboard web dan API untuk aplikasi mobile. Mengatur data, akses, dan sesi. | [README](../README.md) |
-| `API/` | Layanan Flask untuk lima model ML. Tanpa database, tanpa autentikasi, hanya dipanggil backend. | [api.md](api.md) |
+| `API/` | Layanan Flask untuk model sales forecast. Tanpa database, tanpa autentikasi, hanya dipanggil backend. | [api.md](api.md) |
 | `ML/` | Data transaksi, notebook, dan skrip pembentukan dataset. | [ml.md](ml.md) |
 | `Mobile/` | Aplikasi Flutter untuk staf. Tampilan saja. | [mobile.md](mobile.md) |
 | `Docker/` | Dockerfile, entrypoint, dan skrip verifikasi klik-tembus. | [docker.md](docker.md) |
+
+Panduan langkah demi langkah untuk menjalankan seluruh project ada di
+[run.md](run.md).
 
 ## Menjalankan
 
@@ -94,8 +97,9 @@ docker compose --profile api up -d                       # layanan ML
 
 ## Status yang perlu diketahui
 
-- `ML/artifacts/` tidak ada di repo. Tanpa artefak, lima model ML berstatus
-  `unavailable` dan endpoint prediksi menjawab `503`. Fitur lain tetap berjalan.
+- Artefak `sales_forecast` ada di `API/artifacts/sales_forecast/1.0.0/`. Bila
+  artefak dihapus, model berstatus `unavailable` dan endpoint prediksi menjawab
+  `503`. Fitur lain tetap berjalan.
 - `ML/README.md` masih kosong.
 
 Detail tiap bagian ada di dokumen folder masing-masing.

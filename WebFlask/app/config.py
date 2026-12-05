@@ -38,6 +38,13 @@ class Config:
     ML_API_URL = os.getenv("ML_API_URL", "http://api:8000/api/v1")
     ML_TIMEOUT = int(os.getenv("ML_TIMEOUT", "10"))
 
+    FCM_ENABLED = _env_bool("FCM_ENABLED", True)
+    FCM_PROJECT_ID = os.getenv("FCM_PROJECT_ID", "myventory-27734")
+    FCM_CREDENTIALS = os.getenv("FCM_CREDENTIALS", "")
+    FCM_CREDENTIALS_JSON = os.getenv("FCM_CREDENTIALS_JSON", "")
+    FCM_TIMEOUT = int(os.getenv("FCM_TIMEOUT", "10"))
+    FCM_MAX_WORKERS = int(os.getenv("FCM_MAX_WORKERS", "8"))
+
     MYVENTORY_ADMIN_NAME = os.getenv("MYVENTORY_ADMIN_NAME", "Admin MyVentory")
     MYVENTORY_ADMIN_EMAIL = os.getenv("MYVENTORY_ADMIN_EMAIL", "admin@myventory.com")
     MYVENTORY_ADMIN_PASSWORD = os.getenv("MYVENTORY_ADMIN_PASSWORD", "admin123")

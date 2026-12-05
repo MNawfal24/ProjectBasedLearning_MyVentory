@@ -10,15 +10,112 @@ const ROUTES = {
     '/stock': 'Stock/Index',
     '/products': 'Products/Index',
     '/users': 'Users/Index',
+    '/notifications': 'Notifications/Index',
 };
 
-const PROTECTED = new Set(['/dashboard', '/transactions', '/stock', '/products', '/users']);
-const DATA_ENDPOINTS = {
-    '/dashboard': '/web-api/dashboard',
-    '/transactions': '/web-api/transactions',
-    '/stock': '/web-api/stock',
-    '/products': '/web-api/products',
-    '/users': '/web-api/users',
+const PROTECTED = new Set(['/dashboard', '/transactions', '/stock', '/products', '/users', '/notifications']);
+function paginator(payload, mapRow = (row) => row) {
+    return {
+        current_page: payload.meta.current_page,
+        data: payload.data.map(mapRow),
+        last_page: payload.meta.last_page,
+        total: payload.meta.total,
+    };
+}
+
+const LOADERS = {
+    '/dashboard': (search) => getJson(`/api/v1/dashboard/summary${search}`),
+    '/transactions': async (search) => {
+        const [list, meta] = await Promise.all([
+            getJson(`/api/v1/transactions${search}`),
+            getJson('/api/v1/transactions/meta'),
+        ]);
+        const params = new URLSearchParams(search);
+        return {
+            transactions: paginator(list, (row) => ({
+                ...row,
+                outlet: row.outlet?.code ?? null,
+                items: row.items.map((item) => ({
+                    ...item,
+                    name: item.product_name ?? 'Unknown',
+                })),
+            })),
+            filters: {
+                search: params.get('search') ?? '',
+                outlet_id: params.get('outlet_id') ?? '',
+                payment: params.get('payment') ?? '',
+                from: params.get('from') ?? '',
+                to: params.get('to') ?? '',
+            },
+            outlets: meta.data.outlets,
+            payments: meta.data.payments,
+            products: meta.data.products,
+        };
+    },
+    '/stock': async (search) => {
+        const params = new URLSearchParams(search);
+        const stockQuery = new URLSearchParams(search);
+        stockQuery.set('per_page', '25');
+        const movementQuery = new URLSearchParams();
+        movementQuery.set('per_page', '12');
+        if (params.get('outlet_id')) movementQuery.set('outlet_id', params.get('outlet_id'));
+        const [stocks, movements, summary, outlets, products] = await Promise.all([
+            getJson(`/api/v1/stocks?${stockQuery}`),
+            getJson(`/api/v1/stocks/movements?${movementQuery}`),
+            getJson(`/api/v1/stocks/summary${search}`),
+            getJson('/api/v1/outlets'),
+            getJson('/api/v1/products?is_active=1&per_page=100'),
+        ]);
+        return {
+            stocks: paginator(stocks, (row) => ({
+                ...row,
+                outlet: row.outlet?.code ?? null,
+                product: row.product?.name ?? null,
+                sku: row.product?.sku ?? null,
+                unit: row.product?.unit ?? null,
+            })),
+            movements: movements.data.map((row) => ({
+                ...row,
+                outlet: row.outlet?.code ?? null,
+                product: row.product?.name ?? null,
+                unit: row.product?.unit ?? null,
+            })),
+            filters: {
+                outlet_id: params.get('outlet_id') ?? '',
+                status: params.get('status') ?? '',
+            },
+            outlets: outlets.data.map(({ id, code }) => ({ id, code })),
+            products: products.data.map(({ id, name, sku, unit }) => ({ id, name, sku, unit })),
+            summary: summary.data.summary,
+            chart: { status: summary.data.status },
+            as_of: movements.data[0]?.occurred_at ?? null,
+        };
+    },
+    '/products': async (search) => {
+        const params = new URLSearchParams(search);
+        params.set('per_page', '100');
+        const data = await getJson(`/api/v1/products?${params}`);
+        return {
+            products: data.data,
+            filters: { search: params.get('search') ?? '' },
+        };
+    },
+    '/users': async () => {
+        const data = await getJson('/api/v1/users');
+        return { users: data.data };
+    },
+    '/notifications': async (search) => {
+        const [notifications, devices, users] = await Promise.all([
+            getJson(`/api/v1/notifications${search}`),
+            auth.user?.role === 'admin' ? getJson('/api/v1/push-devices') : Promise.resolve({ data: [] }),
+            getJson('/api/v1/users'),
+        ]);
+        return {
+            notifications: paginator(notifications),
+            devices: devices.data,
+            users: users.data.filter((user) => user.role !== 'admin'),
+        };
+    },
 };
 
 export const page = reactive({
@@ -52,9 +149,19 @@ function componentFor(path) {
     return PAGES[`../Pages/${name}.vue`]?.default ?? PAGES['../Pages/Landing/Index.vue']?.default ?? null;
 }
 
-function endpointFor(path, search) {
-    const base = DATA_ENDPOINTS[path];
-    return base ? base + search : null;
+function endpointFor(path) {
+    return LOADERS[path] ?? null;
+}
+
+async function getJson(url) {
+    const response = await request(url);
+    if (response.status === 401) {
+        const error = new Error('Unauthorized');
+        error.status = 401;
+        throw error;
+    }
+    if (!response.ok) throw new Error(`Gagal memuat data (${response.status}).`);
+    return response.json();
 }
 
 async function request(url, options = {}) {
@@ -74,7 +181,7 @@ function applyFlash(payload) {
 }
 
 export async function refreshSession() {
-    const response = await request('/web-api/session');
+    const response = await request('/api/v1/auth/session');
     if (!response.ok) return;
     const payload = await response.json();
     auth.user = payload.authUser ?? null;
@@ -95,19 +202,16 @@ export async function loadPage(url, { push = true, replace = false } = {}) {
         if (path === '/login' && auth.user) {
             return navigate('/dashboard', { replace: true });
         }
+        if (path === '/notifications' && auth.user?.role !== 'admin') {
+            return navigate('/dashboard', { replace: true });
+        }
 
         const nextComponent = componentFor(path);
         if (page.component !== nextComponent) page.component = null;
-        const endpoint = endpointFor(path, search);
+        const loader = endpointFor(path);
         let payload = {};
-        if (endpoint) {
-            const response = await request(endpoint);
-            if (response.status === 401) {
-                auth.user = null;
-                return navigate('/login', { replace: true });
-            }
-            if (!response.ok) throw new Error(`Gagal memuat data (${response.status}).`);
-            payload = await response.json();
+        if (loader) {
+            payload = await loader(search);
         }
 
         setProps({ ...payload, authUser: auth.user, csrf_token: auth.csrf });
@@ -120,6 +224,11 @@ export async function loadPage(url, { push = true, replace = false } = {}) {
         }
         window.scrollTo({ top: 0 });
     } catch (error) {
+        if (error.status === 401) {
+            auth.user = null;
+            page.props.authUser = null;
+            return navigate('/login', { replace: true });
+        }
         console.error(error);
         if (page.component === null) page.component = componentFor(parse(url).path);
     } finally {
@@ -158,6 +267,10 @@ export function submitForm(url, method, data, options = {}) {
                 return { ok: false, errors, payload };
             }
             applyFlash(payload);
+            if (payload.csrf_token) {
+                auth.csrf = payload.csrf_token;
+                page.props.csrf_token = payload.csrf_token;
+            }
             if (payload.user) {
                 auth.user = payload.user;
                 page.props.authUser = payload.user;
@@ -182,8 +295,11 @@ export function submitForm(url, method, data, options = {}) {
 }
 
 function mapAction(url) {
-    if (url.startsWith('/web-api')) return url;
-    return `/web-api${url}`;
+    if (url === '/login') return '/api/v1/auth/login';
+    if (url === '/logout') return '/api/v1/auth/logout';
+    if (url === '/stock') return '/api/v1/stocks/movements';
+    if (url.startsWith('/stock/')) return `/api/v1/stocks/${url.slice('/stock/'.length)}`;
+    return `/api/v1${url}`;
 }
 
 export function usePage() {
@@ -256,7 +372,8 @@ export const router = {
     post: (url, data = {}, options = {}) => submitForm(url, 'post', data, options),
     patch: (url, data = {}, options = {}) => submitForm(url, 'patch', data, options),
     delete: (url, options = {}) => submitForm(url, 'delete', {}, options),
-    reload: () => loadPage(window.location.pathname + window.location.search, { push: false }),
+    reload: (options = {}) =>
+        loadPage(window.location.pathname + window.location.search, { push: false }).finally(() => options.onFinish?.()),
     remember: () => {},
 };
 
