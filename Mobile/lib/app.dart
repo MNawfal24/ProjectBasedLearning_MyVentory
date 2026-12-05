@@ -136,6 +136,7 @@ class _AppShellState extends State<AppShell> {
       DashboardPage(
         store: widget.store,
         onOpenProducts: () {
+          widget.store.selectFirstOutlet();
           setState(() {
             currentIndex = 1;
           });

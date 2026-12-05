@@ -111,6 +111,18 @@ class InventoryStore extends ChangeNotifier {
   int get currentPage => _currentPage;
   int get lastPage => _lastPage;
 
+  int _totalItems = 0;
+  int get totalItems => _totalItems;
+
+  /// Baris stok satuan per outlet (dari `/stocks`), bukan gabungan semua outlet.
+  List<Map<String, dynamic>> _stockRows = [];
+  List<Map<String, dynamic>> get stockRows => List.unmodifiable(_stockRows);
+
+  /// Transaksi terakhir dari `/dashboard/summary`, dipakai Dashboard.
+  List<Map<String, dynamic>> _recentTransactions = [];
+  List<Map<String, dynamic>> get recentTransactions =>
+      List.unmodifiable(_recentTransactions);
+
   /// Muat produk dan saldo stok terbaru dari API dengan paginasi.
   Future<void> load({int page = 1, String? outletId}) async {
     _loading = true;
@@ -145,6 +157,9 @@ class InventoryStore extends ChangeNotifier {
           .clamp(1, lastPage)
           .toInt();
       _lastPage = lastPage;
+      _totalItems = (response['total'] as int? ?? _products.length)
+          .clamp(0, 0x7fffffff)
+          .toInt();
     } catch (e) {
       _error = ApiClient.errorFrom(e).message;
     } finally {
@@ -190,6 +205,18 @@ class InventoryStore extends ChangeNotifier {
     await loadAllProducts();
   }
 
+  /// Pilih outlet pertama saat pengguna masuk ke halaman Products.
+  Future<void> selectFirstOutlet() async {
+    await _ensureOutlets();
+    if (_outlets.isEmpty) return;
+    final first = _outlets.first.id;
+    if (_selectedOutletId == first) {
+      await loadAllProducts(outletId: first);
+      return;
+    }
+    await selectOutlet(first);
+  }
+
   /// Muat seluruh produk dengan stok gabungan semua outlet.
   Future<void> loadAggregateProducts() async {
     try {
@@ -211,6 +238,34 @@ class InventoryStore extends ChangeNotifier {
       _aggregateProducts
         ..clear()
         ..addAll(all);
+    } catch (e) {
+      _error = ApiClient.errorFrom(e).message;
+    }
+    notifyListeners();
+  }
+
+  /// Muat seluruh baris stok per outlet. Dipakai halaman yang harus menampilkan
+  /// angka satuan tiap outlet (mis. atur batas minimum stok).
+  Future<void> loadStockRows() async {
+    try {
+      await _ensureOutlets();
+      final all = <Map<String, dynamic>>[];
+      var page = 1;
+      var lastPage = 1;
+
+      do {
+        final response = await sl.productRemoteDataSource.getStocksPaged(
+          page: page,
+          perPage: 100,
+        );
+        all.addAll(
+          (response['data'] as List).cast<Map<String, dynamic>>(),
+        );
+        lastPage = (response['last_page'] as int? ?? 1).clamp(1, 1000).toInt();
+        page++;
+      } while (page <= lastPage);
+
+      _stockRows = all;
     } catch (e) {
       _error = ApiClient.errorFrom(e).message;
     }
@@ -414,16 +469,28 @@ class InventoryStore extends ChangeNotifier {
     }
   }
 
-  /// Ringkasan dashboard dari server.
+  /// Ringkasan dashboard dari server. Mengembalikan `stats` dan menyimpan
+  /// transaksi terakhir dari respons yang sama.
   Future<Map<String, dynamic>> fetchDashboardSummary({
     int days = 30,
     String? outletId,
   }) async {
     await _ensureOutlets();
-    return await sl.productRemoteDataSource.getDashboardSummary(
+    final body = await sl.productRemoteDataSource.getDashboardSummary(
       days: days,
       outletId: outletId ?? _selectedOutletId,
     );
+    final recent = body['recent'];
+    _recentTransactions = recent is List
+        ? recent
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList()
+        : <Map<String, dynamic>>[];
+    final stats = body['stats'];
+    return stats is Map
+        ? Map<String, dynamic>.from(stats)
+        : <String, dynamic>{};
   }
 
   /// Ambil satu produk dengan stok untuk outlet tertentu. Mengembalikan null

@@ -676,7 +676,6 @@ def stocks_store():
 @api_v1.patch("/stocks/<int:stock_id>")
 @auth_required
 @abilities_required("write")
-@admin_required
 def stocks_update(stock_id):
     stock = db.session.get(Stock, stock_id)
     if stock is None:

@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/features/product/domain/entities/product.dart';
-import 'package:myventory/widgets/app_theme.dart';
-import 'package:myventory/widgets/outlet_product_picker.dart';
-import 'package:myventory/widgets/outlet_selector.dart';
-import 'package:myventory/widgets/product_card.dart';
 import 'package:myventory/features/product/presentation/pages/product_detail_page.dart';
+import 'package:myventory/widgets/app_theme.dart';
+import 'package:myventory/widgets/product_card.dart';
 
 class ProductsPage extends StatefulWidget {
   final InventoryStore store;
@@ -21,197 +19,172 @@ class ProductsPage extends StatefulWidget {
 }
 
 class _ProductsPageState extends State<ProductsPage> {
+  static const _pageSize = 20;
+
   final TextEditingController searchController = TextEditingController();
 
-  String selectedFilter = 'All';
+  String _status = 'all';
+  int _page = 1;
+  bool _loading = false;
+  String? _outletSnapshot;
 
   @override
   void initState() {
     super.initState();
+    _outletSnapshot = widget.store.selectedOutletId;
+    widget.store.addListener(_onStoreChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _load(page: 1);
-      }
+      if (mounted) _loadAll();
     });
-  }
-
-  Future<void> _load({int page = 1}) async {
-    await widget.store.load(page: page);
-    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    widget.store.removeListener(_onStoreChanged);
     searchController.dispose();
     super.dispose();
   }
 
+  void _onStoreChanged() {
+    final outletId = widget.store.selectedOutletId;
+    if (outletId == _outletSnapshot) return;
+    _outletSnapshot = outletId;
+    if (mounted) setState(() => _page = 1);
+  }
+
+  Future<void> _loadAll() async {
+    setState(() => _loading = true);
+    // Daftar produk selalu untuk satu outlet: stok gabungan "Semua Outlet"
+    // bukan angka satuan, jadi tidak dipakai di halaman ini.
+    final stores = widget.store;
+    if (stores.isAllOutlets && stores.outlets.isNotEmpty) {
+      await stores.selectFirstOutlet();
+    } else {
+      await stores.loadAllProducts();
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  List<Product> _source() => widget.store.allProducts.isNotEmpty
+      ? widget.store.allProducts
+      : widget.store.products;
+
+  List<Product> _filtered(List<Product> products) {
+    final search = searchController.text.trim().toLowerCase();
+    return products.where((product) {
+      final matchesSearch = search.isEmpty ||
+          product.name.toLowerCase().contains(search) ||
+          (product.sku ?? '').toLowerCase().contains(search);
+      final matchesStatus = switch (_status) {
+        'in-stock' => product.stock > product.minStock,
+        'low-stock' => product.isLowStock && product.stock > 0,
+        'out-of-stock' => product.stock <= 0,
+        _ => true,
+      };
+      return matchesSearch && matchesStatus;
+    }).toList();
+  }
+
+  void _resetPage() {
+    if (_page != 1) _page = 1;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final textFamily =
-        Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
-
     return AnimatedBuilder(
       animation: widget.store,
       builder: (context, __) {
-        final search = searchController.text.toLowerCase();
-
-        final filteredProducts = widget.store.products.where((product) {
-          final matchesSearch = product.name.toLowerCase().contains(search);
-
-          bool matchesFilter = true;
-          // Sama dengan Dashboard: Low Stock = stok <= minimum (termasuk habis),
-          // Sold Stock = habis, Safe Stock = di atas minimum.
-          if (selectedFilter == 'Low Stock') {
-            matchesFilter = product.isLowStock;
-          } else if (selectedFilter == 'Safe Stock') {
-            matchesFilter = !product.isLowStock;
-          } else if (selectedFilter == 'Sold Stock') {
-            matchesFilter = product.stock <= 0;
-          }
-
-          return matchesSearch && matchesFilter;
-        }).toList();
+        final source = _source();
+        final filtered = _filtered(source);
+        final totalPages =
+            filtered.isEmpty ? 1 : (filtered.length / _pageSize).ceil();
+        final currentPage = _page.clamp(1, totalPages);
+        final start = (currentPage - 1) * _pageSize;
+        final visible = filtered.skip(start).take(_pageSize).toList();
 
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFFEAF2FF),
-                Color(0xFFF5F7FB),
-              ],
+              colors: context.appPageGradient,
             ),
           ),
           child: SafeArea(
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              body: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 5),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Products',
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.textPrimary,
-                                  fontFamily: textFamily,
-                                ),
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Products',
+                              style: TextStyle(
+                                fontSize: 24,
+                                height: 1.2,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                                color: context.appTextPrimary,
                               ),
-                              const SizedBox(height: 5),
-                              Text(
-                                widget.store.isAllOutlets
-                                    ? 'Stok gabungan semua outlet'
-                                    : 'Stok outlet ${widget.store.selectedOutletLabel}',
-                                style: TextStyle(
-                                  color: AppTheme.textSecondary,
-                                  fontFamily: textFamily,
-                                ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${widget.store.selectedOutletLabel} · '
+                              '${visible.length} dari ${filtered.length} produk',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: context.appTextSecondary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: AppTheme.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: const Icon(
-                            Icons.inventory_2_outlined,
-                            color: AppTheme.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    // Di bawah judul (bukan di samping) agar tidak overflow di layar sempit.
-                    OutletSelector(store: widget.store),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: searchController,
-                      onChanged: (__) => setState(() {}),
-                      style: TextStyle(fontFamily: textFamily),
-                      decoration: InputDecoration(
-                        hintText: 'Search products...',
-                        hintStyle: TextStyle(
-                          color: AppTheme.textSecondary,
-                          fontFamily: textFamily,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color: AppTheme.primary,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none,
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 15),
-                    // Filter Chips (All, Low Stock, Safe Stock, Sold Stock)
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _buildChoiceChip('All', textFamily),
-                          const SizedBox(width: 8),
-                          _buildChoiceChip('Low Stock', textFamily),
-                          const SizedBox(width: 8),
-                          _buildChoiceChip('Safe Stock', textFamily),
-                          const SizedBox(width: 8),
-                          _buildChoiceChip('Sold Stock', textFamily),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 15),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: filteredProducts.isEmpty
-                                ? Center(
-                                    child: Text(
-                                      'No products found.',
-                                      style: TextStyle(
-                                        color: AppTheme.textSecondary,
-                                        fontFamily: textFamily,
-                                      ),
-                                    ),
-                                  )
-                                : ListView.separated(
-                                    padding: const EdgeInsets.only(bottom: 10),
-                                    itemCount: filteredProducts.length,
-                                    separatorBuilder: (a, b) =>
-                                        const SizedBox(height: 10),
-                                    itemBuilder: (context, index) {
-                                      final product = filteredProducts[index];
-                                      return ProductCard(
-                                        product: product,
-                                        onTap: () => _openDetail(product),
-                                      );
-                                    },
-                                  ),
+                      if (_loading)
+                        const Padding(
+                          padding: EdgeInsets.only(left: 8),
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           ),
-                          _buildPaginationNavigator(textFamily),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _buildOutletChips(context),
+                  const SizedBox(height: 12),
+                  _buildSearch(context),
+                  const SizedBox(height: 12),
+                  _buildStatusChips(context),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: visible.isEmpty
+                        ? _buildEmpty(context)
+                        : ListView.separated(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            itemCount: visible.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final product = visible[index];
+                              return ProductCard(
+                                product: product,
+                                onTap: () => _openDetail(product),
+                              );
+                            },
+                          ),
+                  ),
+                  _buildPagination(context, currentPage, totalPages),
+                ],
               ),
             ),
           ),
@@ -220,106 +193,234 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  /// Saat Semua Outlet aktif, pengguna memilih dulu outlet yang ingin dilihat
-  /// detailnya (stok gabungan tidak punya satu outlet).
-  Future<void> _openDetail(Product product) async {
-    var target = product;
-    if (widget.store.isAllOutlets && widget.store.outlets.isNotEmpty) {
-      final picked = await showOutletProductPicker(
-        context: context,
-        store: widget.store,
-        product: product,
-      );
-      if (picked == null || !mounted) return;
-      target = picked;
-    }
-    if (!mounted) return;
+  Widget _buildOutletChips(BuildContext context) {
+    final outlets = widget.store.outlets;
+    if (outlets.isEmpty) return const SizedBox.shrink();
+    final selected = widget.store.selectedOutletId;
+
+    return SizedBox(
+      height: 34,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: outlets.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final outlet = outlets[index];
+          final active = outlet.id == selected;
+          return GestureDetector(
+            onTap: () => widget.store.selectOutlet(outlet.id),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: active ? context.appBlueTint : context.appSurface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: active
+                      ? context.appBlueSoft
+                      : context.appBorder.withValues(alpha: 0.6),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.storefront_outlined,
+                    size: 16,
+                    color: active ? AppTheme.primary : context.appTextSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    outlet.code,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color:
+                          active ? AppTheme.primary : context.appTextSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSearch(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.appSurface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+        border: Border.all(color: context.appBorder.withValues(alpha: 0.6)),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.primary.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: TextField(
+        controller: searchController,
+        onChanged: (_) => setState(_resetPage),
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: 'Search product name or SKU...',
+          hintStyle: TextStyle(
+            fontSize: 13,
+            color: context.appTextSecondary,
+          ),
+          prefixIcon: Icon(
+            Icons.search,
+            size: 20,
+            color: context.appTextSecondary,
+          ),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusChips(BuildContext context) {
+    const items = <(String, String)>[
+      ('all', 'All'),
+      ('in-stock', 'In Stock'),
+      ('low-stock', 'Low Stock'),
+      ('out-of-stock', 'Out of Stock'),
+    ];
+    return SizedBox(
+      height: 34,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final (value, label) = items[index];
+          final active = value == _status;
+          return GestureDetector(
+            onTap: () => setState(() {
+              _status = value;
+              _page = 1;
+            }),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+              decoration: BoxDecoration(
+                color: active ? AppTheme.primary : context.appSurface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: active
+                      ? AppTheme.primary
+                      : context.appBorder.withValues(alpha: 0.6),
+                ),
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: active ? Colors.white : context.appTextSecondary,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildEmpty(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: context.appBlueTint,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.inventory_2_outlined,
+              color: AppTheme.brandBlue,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'No matching products',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: context.appTextPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Coba ubah kata kunci atau filter.',
+            style: TextStyle(fontSize: 12, color: context.appTextSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPagination(
+    BuildContext context,
+    int currentPage,
+    int totalPages,
+  ) {
+    if (totalPages <= 1) return const SizedBox(height: 8);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            tooltip: 'Halaman sebelumnya',
+            visualDensity: VisualDensity.compact,
+            onPressed: currentPage > 1
+                ? () => setState(() => _page = currentPage - 1)
+                : null,
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+          Text(
+            '$currentPage / $totalPages',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: context.appTextPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Halaman berikutnya',
+            visualDensity: VisualDensity.compact,
+            onPressed: currentPage < totalPages
+                ? () => setState(() => _page = currentPage + 1)
+                : null,
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Daftar sudah terikat ke satu outlet, jadi detail dibuka apa adanya.
+  void _openDetail(Product product) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (__) => ProductDetailPage(
-          product: target,
+          product: product,
           store: widget.store,
         ),
       ),
-    );
-  }
-
-  Widget _buildPaginationNavigator(String textFamily) {
-    final int currentPage = widget.store.currentPage;
-    final int lastPage = widget.store.lastPage;
-
-    if (lastPage <= 1) return const SizedBox.shrink();
-    final loading = widget.store.loading;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: 'Halaman sebelumnya',
-                visualDensity: VisualDensity.compact,
-                onPressed: !loading && currentPage > 1
-                    ? () => _load(page: currentPage - 1)
-                    : null,
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  '$currentPage / $lastPage',
-                  style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: textFamily,
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Halaman berikutnya',
-                visualDensity: VisualDensity.compact,
-                onPressed: !loading && currentPage < lastPage
-                    ? () => _load(page: currentPage + 1)
-                    : null,
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildChoiceChip(String label, String textFamily) {
-    final isSelected = selectedFilter == label;
-    return ChoiceChip(
-      label: Text(
-        label,
-        style: TextStyle(fontFamily: textFamily),
-      ),
-      selected: isSelected,
-      selectedColor: AppTheme.primary.withValues(alpha: 0.12),
-      checkmarkColor: AppTheme.primary,
-      labelStyle: TextStyle(
-        color: isSelected ? AppTheme.primary : AppTheme.textSecondary,
-        fontWeight: FontWeight.w600,
-        fontFamily: textFamily,
-      ),
-      onSelected: (__) {
-        setState(() {
-          selectedFilter = label;
-        });
-      },
     );
   }
 }

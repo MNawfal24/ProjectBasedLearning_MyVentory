@@ -34,8 +34,16 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> login(String email, String password) async {
-    final ok = await repository.login(email, password);
+  Future<bool> login(
+    String email,
+    String password, {
+    bool rememberMe = false,
+  }) async {
+    final ok = await repository.login(
+      email,
+      password,
+      rememberMe: rememberMe,
+    );
     notifyListeners();
     return ok;
   }

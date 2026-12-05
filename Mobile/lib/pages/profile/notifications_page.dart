@@ -45,15 +45,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
     await widget.store.loadAllProducts();
   }
 
+  /// Ambang batas dibaca dari `min_stock` tiap produk (server), sumber yang
+  /// sama dengan dashboard web, jadi tidak ada angka lokal yang bisa berbeda.
   List<Product> get _lowStockProducts {
-    final threshold = widget.settings.lowStockThreshold;
     final source = widget.store.allProducts.isNotEmpty
         ? widget.store.allProducts
         : widget.store.products;
-    final items = source
-        .where((product) =>
-            product.stock <= threshold || product.isLowStock)
-        .toList();
+    final items = source.where((product) => product.isLowStock).toList();
     items.sort((a, b) => a.stock.compareTo(b.stock));
     return items;
   }
@@ -82,8 +80,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               if (!widget.settings.notificationsEnabled) {
                 return _DisabledState(
                   textFamily: textFamily,
-                  onEnable: () =>
-                      widget.settings.setNotificationsEnabled(true),
+                  onEnable: () => widget.settings.setNotificationsEnabled(true),
                 );
               }
 
@@ -112,8 +109,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Stok di bawah ${widget.settings.lowStockThreshold.toStringAsFixed(0)} '
-                      'atau sudah melewati batas minimum produk akan muncul di sini.',
+                      'Produk yang stoknya sudah menyentuh batas minimumnya akan '
+                      'muncul di sini.',
                       style: TextStyle(
                         color: context.appTextSecondary,
                         fontFamily: textFamily,
@@ -256,7 +253,7 @@ class _NotificationCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       'Sisa ${product.stock} ${product.unit} • '
-                      'batas ${settings.lowStockThreshold.toStringAsFixed(0)}',
+                      'batas ${product.minStock}',
                       style: TextStyle(
                         fontSize: 12,
                         color: context.appTextSecondary,

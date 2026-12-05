@@ -12,46 +12,87 @@ class AppBottomNavBar extends StatelessWidget {
     required this.onChanged,
   });
 
+  static const _items = [
+    (
+      icon: Icons.dashboard_outlined,
+      activeIcon: Icons.dashboard,
+      label: 'Dashboard'
+    ),
+    (
+      icon: Icons.inventory_2_outlined,
+      activeIcon: Icons.inventory_2,
+      label: 'Products'
+    ),
+    (icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(bottom: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
-      child: NavigationBar(
-        selectedIndex: currentIndex,
-        onDestinationSelected: onChanged,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFE8EEFF),
-        surfaceTintColor: AppTheme.primary,
-        shadowColor: Colors.transparent,
-        elevation: 0,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.dashboard_outlined, color: Color(0xFF64748B)),
-            selectedIcon: const Icon(Icons.dashboard, color: AppTheme.primary),
-            label: 'Dashboard',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.inventory_2_outlined, color: Color(0xFF64748B)),
-            selectedIcon: const Icon(Icons.inventory_2, color: AppTheme.primary),
-            label: 'Products',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline, color: Color(0xFF64748B)),
-            selectedIcon: const Icon(Icons.person, color: AppTheme.primary),
-            label: 'Profile',
-          ),
-        ],
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: context.appSurface,
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+          border: Border.all(color: context.appBorder.withValues(alpha: 0.4)),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.primary.withValues(alpha: 0.12),
+              blurRadius: 28,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          children: List.generate(_items.length, (index) {
+            final item = _items[index];
+            final active = index == currentIndex;
+            final color = active ? AppTheme.primary : context.appTextSecondary;
+            return Expanded(
+              child: InkWell(
+                onTap: () => onChanged(index),
+                borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              active ? context.appBlueTint : Colors.transparent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Icon(
+                          active ? item.activeIcon : item.icon,
+                          size: 22,
+                          color: active ? AppTheme.brandBlue : color,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.label,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                          color: color,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
       ),
     );
   }

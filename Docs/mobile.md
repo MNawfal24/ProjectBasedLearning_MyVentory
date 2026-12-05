@@ -26,10 +26,11 @@ staf memakai akun yang dibuat admin dari menu **Akun**.
 |---|---|---|
 | Landing | `pages/auth/landing_page.dart` | Pengantar dan tombol masuk |
 | Login | `pages/auth/login_page.dart` | Email dan kata sandi staf |
-| Dashboard | `pages/dashboard/dashboard_page.dart` | Penjualan, jumlah produk, stok menipis, total unit |
+| Dashboard | `pages/dashboard/dashboard_page.dart` | Penjualan, jumlah produk, stok menipis, total unit, forecast di kartu Sales Analytics |
 | Products | `pages/products/products_page.dart` | Daftar produk dengan pencarian dan filter |
 | Detail produk | `features/product/presentation/pages/product_detail_page.dart` | Saldo, batas minimum, harga, stok masuk, supplier |
-| Sales forecast | `widgets/sales_forecast_chart.dart` | Forecast penjualan aktual dan prediksi |
+| Sales forecast | `pages/dashboard/dashboard_page.dart` (kartu Sales Analytics) | Forecast 7 hari model global, agregat atau per outlet |
+| Inventory threshold | `pages/profile/inventory_threshold_page.dart` | Batas minimum stok per produk per outlet |
 | Profile | `pages/profile/profile_page.dart` | Akun yang sedang masuk dan tombol keluar |
 
 Registrasi mandiri sudah dihapus. Halaman `register_page.dart` tidak ada lagi.
@@ -74,8 +75,12 @@ outlet, ringkasan dashboard, dan sales forecast dari API.
 | Stok masuk | `POST /api/v1/stocks/movements` |
 | Info supplier | `PATCH /api/v1/products/{id}/supplier` |
 
-Sales forecast diambil dari server saat Dashboard dimuat dan menyesuaikan outlet
-yang dipilih. Bila layanan ML belum siap, UI menampilkan error dan tombol retry.
+Sales forecast digabung ke satu grafik di kartu Sales Analytics: data aktual
+(lengenda `Aktual`) lalu 7 hari prediksi (`Prediksi`, garis solid abu) pada garis
+waktu yang sama. Scope mengikuti outlet yang dipilih: `All Outlets` memakai
+agregat semua outlet, outlet tertentu memakai kode outlet itu. Forecast hanya
+dimuat ulang ketika scope berubah atau percobaan sebelumnya gagal. Bila layanan
+ML belum siap, grafik hanya menampilkan data aktual.
 
 ## Base URL
 

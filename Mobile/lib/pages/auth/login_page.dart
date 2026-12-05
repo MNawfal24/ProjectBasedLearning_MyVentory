@@ -23,6 +23,7 @@ class _LoginPageState extends State<LoginPage> {
   final _passCtrl = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
+  bool _rememberMe = false;
 
   @override
   void dispose() {
@@ -38,6 +39,7 @@ class _LoginPageState extends State<LoginPage> {
     final ok = await widget.auth.login(
       _emailCtrl.text.trim(),
       _passCtrl.text,
+      rememberMe: _rememberMe,
     );
 
     if (!mounted) return;
@@ -172,6 +174,22 @@ class _LoginPageState extends State<LoginPage> {
                             },
                           ),
                           const SizedBox(height: 22),
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            value: _rememberMe,
+                            onChanged: _loading
+                                ? null
+                                : (value) => setState(
+                                      () => _rememberMe = value ?? false,
+                                    ),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: const Text('Ingat saya'),
+                            subtitle: const Text(
+                              'Tetap masuk di perangkat ini',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
                           SizedBox(
                             width: double.infinity,
                             height: 50,
