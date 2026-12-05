@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:myventory/core/app_state.dart';
 import 'package:myventory/core/controllers/auth_controller.dart';
 import 'package:myventory/core/settings/app_settings.dart';
-import 'package:myventory/data/mock_data.dart';
+import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/widgets/app_theme.dart';
 import 'about_page.dart';
 import 'notifications_page.dart';

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:myventory/data/mock_data.dart';
+import 'package:myventory/core/app_state.dart';
+import 'package:myventory/core/network/api_client.dart';
+import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/widgets/app_theme.dart';
+import 'package:myventory/widgets/outlet_selector.dart';
+import 'package:myventory/widgets/sales_forecast_chart.dart';
 import 'package:myventory/widgets/stat_card.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -21,92 +25,60 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   Map<String, dynamic>? _summary;
   bool _loadingSummary = false;
+  String? _loadError;
+
+  /// Outlet yang terakhir diminta ke server; dipakai untuk memuat ulang ringkasan
+  /// ketika outlet diganti lewat pemilih outlet.
+  String? _requestedOutletId;
+  String? _pendingOutletId;
 
   String currency(double value) {
     return 'Rp ${value.toStringAsFixed(0)}';
   }
 
-  double _thirtyDaysSales() {
-    if (_summary == null) return 0.0;
-    // Mengambil total 30 hari / keseluruhan dari summary web
-    final possibleKeys = [
-      'revenue',
-      'total_sales',
-      'net_revenue',
-      'net_sales',
-      'penjualan_bersih',
-      'total_penjualan',
-      'sales'
-    ];
-    
-    dynamic revenue;
-    for (final key in possibleKeys) {
-      if (_summary!.containsKey(key) && _summary![key] != null) {
-        revenue = _summary![key];
-        break;
-      }
-    }
-    
-    if (revenue == null && _summary!.containsKey('kpis')) {
-      final kpis = _summary!['kpis'];
-      if (kpis is Map) {
-        for (final key in possibleKeys) {
-          if (kpis.containsKey(key) && kpis[key] != null) {
-            revenue = kpis[key];
-            break;
-          }
-        }
-      }
-    }
-
-    if (revenue == null) return 0.0;
-    if (revenue is Map) {
-      final val = revenue['value'] ?? revenue['total'] ?? revenue['amount'];
-      if (val != null) return (val is num) ? val.toDouble() : (double.tryParse(val.toString()) ?? 0.0);
-    }
-    if (revenue is num) return revenue.toDouble();
-    return double.tryParse(revenue.toString()) ?? 0.0;
+  double _toDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0.0;
   }
 
-  double _todaySales() {
-    if (_summary == null) return 0.0;
-    
-    // 1. Cek key khusus hari ini jika dikirim API
-    final possibleKeys = [
-      'today_sales',
-      'today_revenue',
-      'daily_sales',
-      'penjualan_hari_ini',
-      'hari_ini'
-    ];
-    
-    for (final key in possibleKeys) {
-      if (_summary!.containsKey(key) && _summary![key] != null) {
-        final val = _summary![key];
-        if (val is Map) {
-          final amt = val['value'] ?? val['total'] ?? val['amount'];
-          return (amt is num) ? amt.toDouble() : (double.tryParse(amt.toString()) ?? 0.0);
-        }
-        return (val is num) ? val.toDouble() : (double.tryParse(val.toString()) ?? 0.0);
-      }
-    }
+  /// Total penjualan periode 30 hari (kpis.revenue.value, sama dengan web).
+  double _thirtyDaysSales() {
+    final kpis = _summary?['kpis'];
+    final revenue = kpis is Map ? kpis['revenue'] : null;
+    return _toDouble(revenue is Map ? revenue['value'] : revenue);
+  }
 
-    // 2. Cek last_sale yang dikirim oleh backend Laravel
-    if (_summary!.containsKey('last_sale')) {
-      final lastSale = _summary!['last_sale'];
-      if (lastSale is Map && lastSale['revenue'] != null) {
-        final val = lastSale['revenue'];
-        return (val is num) ? val.toDouble() : (double.tryParse(val.toString()) ?? 0.0);
-      }
-    }
-    
-    // Tanpa fallback ke _thirtyDaysSales() agar kartu 30 hari dan Today terpisah
-    return 0.0;
+  Map<String, dynamic> get _lastSale {
+    final value = _summary?['last_sale'];
+    return value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+  }
+
+  /// Penjualan pada hari terakhir yang punya transaksi. Ini BUKAN selalu hari
+  /// ini (data bisa berhenti di tanggal lampau), jadi tanggalnya ditampilkan.
+  double _lastSaleRevenue() => _toDouble(_lastSale['revenue']);
+
+  String _lastSaleLabel() {
+    final date = (_lastSale['date'] ?? '').toString();
+    final parts = date.split('-');
+    if (parts.length != 3) return 'Belum ada transaksi';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    ];
+    final month = int.tryParse(parts[1]);
+    if (month == null || month < 1 || month > 12) return date;
+    return '${int.parse(parts[2])} ${months[month - 1]} ${parts[0]}';
+  }
+
+  String _userName() {
+    final name = authController.user?['name']?.toString().trim();
+    return (name == null || name.isEmpty) ? 'Pengguna' : name;
   }
 
   @override
   void initState() {
     super.initState();
+    widget.store.addListener(_onStoreChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _loadSummary();
@@ -114,31 +86,64 @@ class _DashboardPageState extends State<DashboardPage> {
     });
   }
 
-  Future<void> _loadSummary() async {
-    setState(() {
-      _loadingSummary = true;
-    });
-    try {
-      // Panggil load tanpa parameter karena method store.load() hanya menerima page
-      await widget.store.load(page: 1);
-      
-      final summary = await widget.store.fetchDashboardSummary(days: 30);
-      if (mounted) setState(() => _summary = summary);
-    } catch (_) {
-      // ignore
-    } finally {
-      if (mounted) setState(() => _loadingSummary = false);
+  @override
+  void dispose() {
+    widget.store.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  /// Outlet diganti lewat pemilih: muat ulang ringkasan untuk outlet baru
+  /// (daftar produk sudah dimuat ulang oleh store.selectOutlet).
+  void _onStoreChanged() {
+    final outletId = widget.store.selectedOutletId;
+    if (!mounted || outletId == null || _requestedOutletId == null) return;
+    if (outletId == _requestedOutletId) {
+      _pendingOutletId = null;
+      return;
+    }
+    if (_loadingSummary) {
+      _pendingOutletId = outletId;
+    } else {
+      _loadSummary(reloadProducts: false);
     }
   }
 
-  String _getSummaryCount(String section, String key, dynamic fallback) {
-    if (_summary != null && _summary![section] != null) {
-      final val = _summary![section][key];
-      if (val != null) {
-        return (val is num) ? val.round().toString() : val.toString();
+  Future<void> _loadSummary({bool reloadProducts = true}) async {
+    setState(() {
+      _loadingSummary = true;
+      _loadError = null;
+    });
+    try {
+      if (reloadProducts) {
+        await widget.store.load(page: 1);
+        // Seluruh produk: Inventory Alert dan kartu angka memakai sumber yang sama
+        // dengan tab Products (bukan daftar terpisah dari ringkasan server).
+        await widget.store.loadAllProducts();
+      }
+
+      final outletId = widget.store.selectedOutletId;
+      _requestedOutletId = outletId;
+      final results = await Future.wait([
+        widget.store.fetchDashboardSummary(days: 30, outletId: outletId),
+        widget.store.fetchSalesForecast(
+          outletId: widget.store.isAllOutlets ? null : outletId,
+        ),
+      ]);
+      if (mounted) {
+        setState(() => _summary = results.first as Map<String, dynamic>);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _loadError = ApiClient.errorFrom(e).message);
+    } finally {
+      if (mounted) {
+        setState(() => _loadingSummary = false);
+        final pendingOutletId = _pendingOutletId;
+        _pendingOutletId = null;
+        if (pendingOutletId != null && pendingOutletId != _requestedOutletId) {
+          _loadSummary(reloadProducts: false);
+        }
       }
     }
-    return fallback.toString();
   }
 
   Widget _noLowStockWidget() {
@@ -160,7 +165,11 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _lowStockItemWidget({required String name, required String details}) {
+  Widget _lowStockItemWidget({
+    required String name,
+    required String details,
+    bool out = false,
+  }) {
     final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -181,9 +190,9 @@ class _DashboardPageState extends State<DashboardPage> {
           CircleAvatar(
             radius: 20,
             backgroundColor: AppTheme.primary.withValues(alpha: 0.08),
-            child: const Icon(
-              Icons.warning_amber_rounded,
-              color: AppTheme.warning,
+            child: Icon(
+              out ? Icons.remove_shopping_cart_outlined : Icons.warning_amber_rounded,
+              color: out ? AppTheme.danger : AppTheme.warning,
               size: 21,
             ),
           ),
@@ -226,32 +235,44 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  /// Inventory Alert dihitung dari daftar produk yang sama dengan tab Products,
+  /// sehingga selalu cocok dengan stok yang tampil di sana (outlet/semua outlet).
   List<Widget> _buildLowStockWidgets() {
-    // Prioritaskan data low_stock langsung dari API summary (sinkron dengan web)
-    if (_summary != null && _summary!['low_stock'] != null) {
-      final List lowStockList = _summary!['low_stock'] is List ? _summary!['low_stock'] : [];
-      if (lowStockList.isEmpty) {
-        return [_noLowStockWidget()];
-      }
-      return lowStockList.take(3).map((item) {
-        final Map<String, dynamic> data = Map<String, dynamic>.from(item as Map);
-        return _lowStockItemWidget(
-          name: data['product'] ?? 'Unknown',
-          details: 'Stock ${data['quantity']} ${data['unit']} • Min ${data['min_quantity']}',
-        );
-      }).toList();
-    }
-
-    // Fallback ke store produk lokal
-    if (widget.store.lowStockProducts.isEmpty) {
+    final items = widget.store.lowStockProducts;
+    if (items.isEmpty) {
       return [_noLowStockWidget()];
     }
-    return widget.store.lowStockProducts.take(3).map((product) {
+
+    final scope = widget.store.selectedOutletLabel;
+    final widgets = items.take(3).map((product) {
+      final out = product.stock <= 0;
       return _lowStockItemWidget(
         name: product.name,
-        details: 'Stock ${product.stock} ${product.unit} • Min ${product.minStock}',
+        details: out
+            ? 'Habis • Min ${product.minStock} • $scope'
+            : 'Sisa ${product.stock} ${product.unit} • Min ${product.minStock} • $scope',
+        out: out,
       );
     }).toList();
+
+    if (items.length > 3) {
+      final textFamily =
+          Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 4, left: 4),
+          child: Text(
+            '+${items.length - 3} produk lainnya perlu perhatian',
+            style: TextStyle(
+              fontSize: 12,
+              color: AppTheme.textSecondary,
+              fontFamily: textFamily,
+            ),
+          ),
+        ),
+      );
+    }
+    return widgets;
   }
 
   @override
@@ -265,7 +286,7 @@ class _DashboardPageState extends State<DashboardPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Halo, Pengguna',
+              'Halo, ${_userName()}',
               style: TextStyle(
                 color: AppTheme.textPrimary,
                 fontSize: 28,
@@ -307,7 +328,7 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
           child: SafeArea(
             child: RefreshIndicator(
-              onRefresh: _loadSummary,
+              onRefresh: () => _loadSummary(),
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 110),
@@ -317,7 +338,41 @@ class _DashboardPageState extends State<DashboardPage> {
                     Row(
                       children: headerChildren,
                     ),
+                    const SizedBox(height: 12),
+                    // Di bawah judul (bukan di samping) agar tidak overflow di layar sempit.
+                    OutletSelector(store: widget.store),
+                    if (_loadError != null) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.danger.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          'Gagal memuat ringkasan: $_loadError\nTarik ke bawah untuk mencoba lagi.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.danger,
+                            fontFamily: textFamily,
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 18),
+                    SalesForecastChart(
+                      forecast: widget.store.salesForecast,
+                      loading: widget.store.salesForecastLoading,
+                      error: widget.store.salesForecastError,
+                      scopeLabel: widget.store.selectedOutletLabel,
+                      onRetry: () => widget.store.fetchSalesForecast(
+                        outletId: widget.store.isAllOutlets
+                            ? null
+                            : widget.store.selectedOutletId,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
@@ -411,29 +466,29 @@ class _DashboardPageState extends State<DashboardPage> {
                       children: [
                         StatCard(
                           title: 'Products',
-                          value: _getSummaryCount('inventory', 'products', widget.store.totalProducts),
-                          subtitle: 'Total products',
+                          value: '${widget.store.totalProducts}',
+                          subtitle: widget.store.selectedOutletLabel,
                           icon: Icons.inventory_2_outlined,
                           color: AppTheme.primary,
                         ),
                         StatCard(
                           title: 'Low Stock',
-                          value: _getSummaryCount('inventory', 'low_stock_count', widget.store.totalLowStock),
-                          subtitle: 'Need attention',
+                          value: '${widget.store.totalLowStock}',
+                          subtitle: 'Stok rendah/habis',
                           icon: Icons.warning_amber_rounded,
                           color: AppTheme.warning,
                         ),
                         StatCard(
                           title: 'Stock',
-                          value: _getSummaryCount('inventory', 'units_on_hand', widget.store.totalStock),
-                          subtitle: 'Total quantity',
+                          value: '${widget.store.totalStock}',
+                          subtitle: 'Total • ${widget.store.selectedOutletLabel}',
                           icon: Icons.layers_outlined,
                           color: AppTheme.secondary,
                         ),
                         StatCard(
                           title: 'Sales',
-                          value: currency(_todaySales()),
-                          subtitle: 'Today',
+                          value: currency(_lastSaleRevenue()),
+                          subtitle: _summary == null ? 'Hari terakhir' : _lastSaleLabel(),
                           icon: Icons.payments_outlined,
                           color: AppTheme.primary,
                         ),

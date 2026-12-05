@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import 'package:myventory/core/settings/app_settings.dart';
-import 'package:myventory/data/mock_data.dart';
+import 'package:myventory/data/inventory_store.dart';
 import 'package:myventory/features/product/domain/entities/product.dart';
 import 'package:myventory/widgets/app_theme.dart';
 
 /// Daftar notifikasi stok yang dihitung dari API Laravel.
 ///
-/// Notifikasi memakai stok aktual dari endpoint produk dan prediksi demand
-/// 7 hari dari endpoint prediksi, sehingga isinya mengikuti data server.
+/// Notifikasi memakai stok aktual outlet terpilih dari endpoint produk (sama
+/// dengan Dashboard, Products, dan halaman Stock di web).
 class NotificationsPage extends StatefulWidget {
   final InventoryStore store;
   final AppSettings settings;
@@ -24,8 +24,6 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  final Set<String> _requestedForecasts = {};
-
   @override
   void initState() {
     super.initState();
@@ -38,26 +36,21 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (widget.store.products.isEmpty) {
       await widget.store.load();
     }
-    _fetchForecasts();
+    // Seluruh produk (bukan hanya halaman pertama) agar tidak ada stok kritis terlewat.
+    await widget.store.loadAllProducts();
   }
 
   Future<void> _refresh() async {
-    await widget.store.load();
-    _fetchForecasts();
-  }
-
-  void _fetchForecasts() {
-    if (!widget.settings.notificationsEnabled) return;
-    for (final product in _lowStockProducts) {
-      if (_requestedForecasts.add(product.id)) {
-        widget.store.fetchDemand(product);
-      }
-    }
+    await widget.store.load(page: widget.store.currentPage);
+    await widget.store.loadAllProducts();
   }
 
   List<Product> get _lowStockProducts {
     final threshold = widget.settings.lowStockThreshold;
-    final items = widget.store.products
+    final source = widget.store.allProducts.isNotEmpty
+        ? widget.store.allProducts
+        : widget.store.products;
+    final items = source
         .where((product) =>
             product.stock <= threshold || product.isLowStock)
         .toList();
@@ -100,11 +93,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 );
               }
 
-              // Jadwalkan prediksi untuk produk yang baru masuk daftar low stock.
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) _fetchForecasts();
-              });
-
               final items = _lowStockProducts;
 
               return RefreshIndicator(
@@ -145,7 +133,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Sumber data: API Laravel (stok) + prediksi demand ML 7 hari.',
+                              'Sumber data: stok ${widget.store.selectedOutletLabel} dari API Laravel, sama dengan dashboard web.',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: context.appTextPrimary,
@@ -205,20 +193,11 @@ class _NotificationCard extends StatelessWidget {
     final textFamily =
         Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
 
-    final predicted = store.predictedDemand(product);
-    final restock = store.recommendedRestock(product);
     final isOut = product.stock <= 0;
-    final risky = predicted > 0 && product.stock <= predicted;
-    final severityColor = isOut
-        ? AppTheme.danger
-        : risky
-            ? AppTheme.warning
-            : AppTheme.warning;
-    final severityLabel = isOut
-        ? 'Stok habis'
-        : risky
-            ? 'Berisiko habis'
-            : 'Stok rendah';
+    // Kekurangan terhadap batas minimum produk (data stok asli, bukan estimasi).
+    final shortage = product.minStock - product.stock;
+    final severityColor = isOut ? AppTheme.danger : AppTheme.warning;
+    final severityLabel = isOut ? 'Stok habis' : 'Stok rendah';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -317,8 +296,8 @@ class _NotificationCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _Metric(
-                    label: 'Prediksi 7 hari',
-                    value: predicted > 0 ? '$predicted ${product.unit}' : '-',
+                    label: 'Batas minimum',
+                    value: '${product.minStock} ${product.unit}',
                     textFamily: textFamily,
                   ),
                 ),
@@ -329,8 +308,8 @@ class _NotificationCard extends StatelessWidget {
                 ),
                 Expanded(
                   child: _Metric(
-                    label: 'Saran restock',
-                    value: restock > 0 ? '$restock ${product.unit}' : '-',
+                    label: 'Kekurangan',
+                    value: shortage > 0 ? '$shortage ${product.unit}' : '-',
                     textFamily: textFamily,
                   ),
                 ),
@@ -414,7 +393,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Tidak ada produk yang berada di bawah batas stok atau prediksi permintaan.',
+            'Tidak ada produk yang berada di bawah batas stok.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,

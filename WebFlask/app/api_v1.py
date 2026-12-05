@@ -673,38 +673,3 @@ def predictions_sales():
         return validation_error({"horizon_days": ["The horizon days must be between 1 and 14."]})
     return _forward_ml("/sales-forecast", {"outlet": outlet.code, "horizon_days": horizon})
 
-
-@api_v1.get("/predictions/demand-forecast")
-@token_required
-@abilities_required("read")
-def predictions_demand():
-    data = request.args
-    outlet = db.session.get(Outlet, data.get("outlet_id", type=int)) if data.get("outlet_id", type=int) else None
-    product = db.session.get(Product, data.get("product_id", type=int)) if data.get("product_id", type=int) else None
-    if outlet is None or product is None:
-        return validation_error({"outlet_id": ["The selected outlet id is invalid."]})
-    horizon = int(data.get("horizon_days") or 7)
-    return _forward_ml("/demand-forecast", {"outlet": outlet.code, "product": product.name, "horizon_days": horizon})
-
-
-@api_v1.get("/predictions/stock")
-@token_required
-@abilities_required("read")
-def predictions_stock():
-    data = request.args
-    outlet = db.session.get(Outlet, data.get("outlet_id", type=int)) if data.get("outlet_id", type=int) else None
-    product = db.session.get(Product, data.get("product_id", type=int)) if data.get("product_id", type=int) else None
-    if outlet is None or product is None:
-        return validation_error({"outlet_id": ["The selected outlet id is invalid."]})
-    available = db.session.query(Stock.quantity).filter(
-        Stock.outlet_id == outlet.id, Stock.product_id == product.id
-    ).scalar() or 0
-    return _forward_ml(
-        "/stock-prediction",
-        {
-            "outlet": outlet.code,
-            "product": product.sku,
-            "horizon_days": int(data.get("horizon_days") or 7),
-            "available_stock": float(available),
-        },
-    )

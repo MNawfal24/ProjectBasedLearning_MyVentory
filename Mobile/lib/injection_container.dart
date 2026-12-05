@@ -10,8 +10,6 @@ import 'features/product/domain/usecases/get_product_by_id.dart';
 import 'features/product/domain/usecases/get_product_stats.dart';
 import 'features/product/domain/usecases/get_products.dart';
 import 'features/product/domain/usecases/update_product.dart';
-import 'features/prediction/domain/usecases/get_predicted_demand.dart';
-import 'features/prediction/domain/usecases/get_recommended_restock.dart';
 
 class InjectionContainer {
   static final InjectionContainer _instance = InjectionContainer._internal();
@@ -30,9 +28,6 @@ class InjectionContainer {
   late final GetLowStockProducts getLowStockProducts;
   late final GetProductStats getProductStats;
 
-  late final GetPredictedDemand getPredictedDemand;
-  late final GetRecommendedRestock getRecommendedRestock;
-
   void init() {
     productRemoteDataSource = ProductRemoteDataSource(ApiClient().dio);
     productRepository = ProductRepositoryImpl(productRemoteDataSource);
@@ -45,9 +40,6 @@ class InjectionContainer {
     deleteProduct = DeleteProduct(productRepository);
     getLowStockProducts = GetLowStockProducts(productRepository);
     getProductStats = GetProductStats(productRepository);
-
-    getPredictedDemand = GetPredictedDemand();
-    getRecommendedRestock = GetRecommendedRestock(getPredictedDemand);
   }
 }
 

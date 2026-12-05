@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:myventory/data/mock_data.dart';
+import 'package:myventory/data/inventory_store.dart';
+import 'package:myventory/features/product/domain/entities/product.dart';
 import 'package:myventory/widgets/app_theme.dart';
+import 'package:myventory/widgets/outlet_product_picker.dart';
+import 'package:myventory/widgets/outlet_selector.dart';
 import 'package:myventory/widgets/product_card.dart';
 import 'package:myventory/features/product/presentation/pages/product_detail_page.dart';
 
@@ -45,7 +48,8 @@ class _ProductsPageState extends State<ProductsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final textFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
+    final textFamily =
+        Theme.of(context).textTheme.bodyMedium?.fontFamily ?? 'Poppins';
 
     return AnimatedBuilder(
       animation: widget.store,
@@ -54,16 +58,16 @@ class _ProductsPageState extends State<ProductsPage> {
 
         final filteredProducts = widget.store.products.where((product) {
           final matchesSearch = product.name.toLowerCase().contains(search);
-          
+
           bool matchesFilter = true;
+          // Sama dengan Dashboard: Low Stock = stok <= minimum (termasuk habis),
+          // Sold Stock = habis, Safe Stock = di atas minimum.
           if (selectedFilter == 'Low Stock') {
             matchesFilter = product.isLowStock;
           } else if (selectedFilter == 'Safe Stock') {
-            // Sesuaikan kondisi safe stock jika ada propertinya, contoh: stock di atas batas minimum
-            matchesFilter = !product.isLowStock && product.stock > 0;
+            matchesFilter = !product.isLowStock;
           } else if (selectedFilter == 'Sold Stock') {
-            // Sesuaikan kondisi sold/out of stock jika ada propertinya (misal stock == 0)
-            matchesFilter = product.stock == 0;
+            matchesFilter = product.stock <= 0;
           }
 
           return matchesSearch && matchesFilter;
@@ -89,34 +93,52 @@ class _ProductsPageState extends State<ProductsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Products',
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.textPrimary,
-                                fontFamily: textFamily,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Products',
+                                style: TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.textPrimary,
+                                  fontFamily: textFamily,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              'Stok dan harga dari dashboard',
-                              style: TextStyle(
-                                color: AppTheme.textSecondary,
-                                fontFamily: textFamily,
+                              const SizedBox(height: 5),
+                              Text(
+                                widget.store.isAllOutlets
+                                    ? 'Stok gabungan semua outlet'
+                                    : 'Stok outlet ${widget.store.selectedOutletLabel}',
+                                style: TextStyle(
+                                  color: AppTheme.textSecondary,
+                                  fontFamily: textFamily,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: const Icon(
+                            Icons.inventory_2_outlined,
+                            color: AppTheme.primary,
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
+                    // Di bawah judul (bukan di samping) agar tidak overflow di layar sempit.
+                    OutletSelector(store: widget.store),
+                    const SizedBox(height: 16),
                     TextField(
                       controller: searchController,
                       onChanged: (__) => setState(() {}),
@@ -157,46 +179,36 @@ class _ProductsPageState extends State<ProductsPage> {
                     ),
                     const SizedBox(height: 15),
                     Expanded(
-                      child: filteredProducts.isEmpty
-                          ? Center(
-                              child: Text(
-                                'No products found.',
-                                style: TextStyle(
-                                  color: AppTheme.textSecondary,
-                                  fontFamily: textFamily,
-                                ),
-                              ),
-                            )
-                          : Column(
-                              children: [
-                                Expanded(
-                                  child: ListView.separated(
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: filteredProducts.isEmpty
+                                ? Center(
+                                    child: Text(
+                                      'No products found.',
+                                      style: TextStyle(
+                                        color: AppTheme.textSecondary,
+                                        fontFamily: textFamily,
+                                      ),
+                                    ),
+                                  )
+                                : ListView.separated(
                                     padding: const EdgeInsets.only(bottom: 10),
                                     itemCount: filteredProducts.length,
-                                    separatorBuilder: (a, b) => const SizedBox(height: 10),
+                                    separatorBuilder: (a, b) =>
+                                        const SizedBox(height: 10),
                                     itemBuilder: (context, index) {
                                       final product = filteredProducts[index];
-
                                       return ProductCard(
                                         product: product,
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (__) => ProductDetailPage(
-                                                product: product,
-                                                store: widget.store,
-                                              ),
-                                            ),
-                                          );
-                                        },
+                                        onTap: () => _openDetail(product),
                                       );
                                     },
                                   ),
-                                ),
-                                _buildPaginationNavigator(textFamily),
-                              ],
-                            ),
+                          ),
+                          _buildPaginationNavigator(textFamily),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -208,82 +220,82 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
+  /// Saat Semua Outlet aktif, pengguna memilih dulu outlet yang ingin dilihat
+  /// detailnya (stok gabungan tidak punya satu outlet).
+  Future<void> _openDetail(Product product) async {
+    var target = product;
+    if (widget.store.isAllOutlets && widget.store.outlets.isNotEmpty) {
+      final picked = await showOutletProductPicker(
+        context: context,
+        store: widget.store,
+        product: product,
+      );
+      if (picked == null || !mounted) return;
+      target = picked;
+    }
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (__) => ProductDetailPage(
+          product: target,
+          store: widget.store,
+        ),
+      ),
+    );
+  }
+
   Widget _buildPaginationNavigator(String textFamily) {
     final int currentPage = widget.store.currentPage;
     final int lastPage = widget.store.lastPage;
 
     if (lastPage <= 1) return const SizedBox.shrink();
+    final loading = widget.store.loading;
 
-    return Container(
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Prev Button
-          TextButton(
-            onPressed: currentPage > 1
-                ? () => _load(page: currentPage - 1)
-                : null,
-            child: Text(
-              '← Prev',
-              style: TextStyle(
-                color: currentPage > 1 ? AppTheme.primary : AppTheme.textSecondary,
-                fontFamily: textFamily,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.grey.shade200),
           ),
-          const SizedBox(width: 8),
-          // Page Numbers
-          ...List.generate(lastPage, (index) {
-            final pageNum = index + 1;
-            // Tampilkan halaman pertama, terakhir, dan sekitar halaman aktif agar tidak terlalu panjang
-            if (pageNum == 1 || pageNum == lastPage || (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)) {
-              final isSelected = pageNum == currentPage;
-              return GestureDetector(
-                onTap: () => _load(page: pageNum),
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: isSelected ? AppTheme.primary : Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: isSelected ? AppTheme.primary : Colors.grey.shade300,
-                    ),
-                  ),
-                  child: Text(
-                    '$pageNum',
-                    style: TextStyle(
-                      color: isSelected ? Colors.white : AppTheme.textPrimary,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: textFamily,
-                      fontSize: 12,
-                    ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Halaman sebelumnya',
+                visualDensity: VisualDensity.compact,
+                onPressed: !loading && currentPage > 1
+                    ? () => _load(page: currentPage - 1)
+                    : null,
+                icon: const Icon(Icons.chevron_left_rounded),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  '$currentPage / $lastPage',
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: textFamily,
                   ),
                 ),
-              );
-            } else if (pageNum == currentPage - 2 || pageNum == currentPage + 2) {
-              return const Text('...', style: TextStyle(color: AppTheme.textSecondary));
-            }
-            return const SizedBox.shrink();
-          }),
-          const SizedBox(width: 8),
-          // Next Button
-          TextButton(
-            onPressed: currentPage < lastPage
-                ? () => _load(page: currentPage + 1)
-                : null,
-            child: Text(
-              'Next →',
-              style: TextStyle(
-                color: currentPage < lastPage ? AppTheme.primary : AppTheme.textSecondary,
-                fontFamily: textFamily,
-                fontWeight: FontWeight.w600,
               ),
-            ),
+              IconButton(
+                tooltip: 'Halaman berikutnya',
+                visualDensity: VisualDensity.compact,
+                onPressed: !loading && currentPage < lastPage
+                    ? () => _load(page: currentPage + 1)
+                    : null,
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
