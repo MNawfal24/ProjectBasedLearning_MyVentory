@@ -14,7 +14,6 @@ class AppSettings extends ChangeNotifier {
 
   ThemeMode _themeMode = ThemeMode.light;
   bool _notificationsEnabled = true;
-  bool _dailySummaryEnabled = true;
   String _storeName = 'MyVentory Store';
   String _storeDescription = 'Smart inventory untuk UMKM dan kafe.';
   String _storeAddress = 'Malang, Indonesia';
@@ -25,8 +24,6 @@ class AppSettings extends ChangeNotifier {
   bool get isDarkMode => _themeMode == ThemeMode.dark;
 
   bool get notificationsEnabled => _notificationsEnabled;
-
-  bool get dailySummaryEnabled => _dailySummaryEnabled;
 
   String get storeName => _storeName;
 
@@ -46,7 +43,6 @@ class AppSettings extends ChangeNotifier {
       _themeMode =
           map['theme_mode'] == 'dark' ? ThemeMode.dark : ThemeMode.light;
       _notificationsEnabled = map['notifications_enabled'] != false;
-      _dailySummaryEnabled = map['daily_summary_enabled'] != false;
 
       final storedName = (map['store_name'] as String?)?.trim();
       if (storedName != null && storedName.isNotEmpty) {
@@ -85,12 +81,6 @@ class AppSettings extends ChangeNotifier {
     await _persist();
   }
 
-  Future<void> setDailySummaryEnabled(bool value) async {
-    _dailySummaryEnabled = value;
-    notifyListeners();
-    await _persist();
-  }
-
   Future<void> updateStoreProfile({
     required String name,
     String? description,
@@ -111,7 +101,6 @@ class AppSettings extends ChangeNotifier {
       final map = <String, dynamic>{
         'theme_mode': _themeMode == ThemeMode.dark ? 'dark' : 'light',
         'notifications_enabled': _notificationsEnabled,
-        'daily_summary_enabled': _dailySummaryEnabled,
         'store_name': _storeName,
         'store_description': _storeDescription,
         'store_address': _storeAddress,

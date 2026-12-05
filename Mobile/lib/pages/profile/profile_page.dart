@@ -364,13 +364,6 @@ class ProfilePage extends StatelessWidget {
                 value: appSettings.notificationsEnabled,
                 onChanged: appSettings.setNotificationsEnabled,
               ),
-              _divider(context),
-              _ToggleRow(
-                title: 'Daily Sales Summary',
-                subtitle: 'Receive closing report at 21:00 WIB',
-                value: appSettings.dailySummaryEnabled,
-                onChanged: appSettings.setDailySummaryEnabled,
-              ),
             ],
           ),
         ),
