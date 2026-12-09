@@ -1,0 +1,16 @@
+{
+  "name": "myventory-web-ui-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Web UI / Functional Automation Testing MyVentory (Cypress). Bukan unit test.",
+  "scripts": {
+    "cy:open": "cypress open",
+    "cy:run": "cypress run",
+    "cy:run:auth": "cypress run --spec e2e/auth.cy.js,e2e/roles.cy.js",
+    "cy:run:data": "cypress run --spec e2e/dashboard.cy.js,e2e/products.cy.js,e2e/stock.cy.js,e2e/transactions.cy.js,e2e/users.cy.js"
+  },
+  "devDependencies": {
+    "cypress": "^13.17.0",
+    "dotenv": "^16.4.5"
+  }
+}

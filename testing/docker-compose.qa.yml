@@ -1,0 +1,29 @@
+# Stack QA terisolasi. Jangan dipakai untuk produksi.
+#   docker compose -p myventory_qa --env-file testing/.env \
+#     -f docker-compose.yml -f testing/docker-compose.qa.yml up -d --build
+# Port web/db diatur lewat testing/.env (WEB_PORT, DB_PORT_FORWARD). Port ML API hanya dibuka
+# di stack QA ini; compose dasar tetap tidak memublikasikan ML API (TC-DOCKER-002, TC-SEC-002).
+services:
+  api:
+    ports:
+      - "${QA_API_PORT:-18000}:8000"
+
+  web:
+    environment:
+      FCM_ENABLED: "false"
+      MYVENTORY_ADMIN_EMAIL: ${E2E_ADMIN_EMAIL:?isi E2E_ADMIN_EMAIL di testing/.env}
+      MYVENTORY_ADMIN_PASSWORD: ${E2E_ADMIN_PASSWORD:?isi E2E_ADMIN_PASSWORD di testing/.env}
+
+  # Opsional (profil 'noartifact'): ML API tanpa artefak untuk TC-API-SYS-002 dan TC-INT-ML-002.
+  #   docker compose ... --profile noartifact up -d api-empty
+  api-empty:
+    profiles: ["noartifact"]
+    build:
+      context: .
+      dockerfile: API/Dockerfile
+    environment:
+      MYVENTORY_ARTIFACTS_ROOT: /tmp/empty-artifacts
+    tmpfs:
+      - /tmp/empty-artifacts
+    ports:
+      - "${QA_API_EMPTY_PORT:-18001}:8000"

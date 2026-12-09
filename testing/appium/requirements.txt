@@ -1,0 +1,3 @@
+# Mobile UI Testing (Appium + UiAutomator2). Jalankan: pip install -r appium/requirements.txt
+-r ../requirements.txt
+Appium-Python-Client>=4.0,<6

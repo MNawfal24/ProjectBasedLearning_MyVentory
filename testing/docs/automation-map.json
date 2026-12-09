@@ -1,0 +1,824 @@
+{
+  "schema": "myventory-automation-map/1",
+  "test_cases": {
+    "TC-WEB-AUTH-001": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_auth_api.py; web-ui/cypress/e2e/auth.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-AUTH-002": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_auth_api.py; web-ui/cypress/e2e/auth.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-AUTH-003": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_auth_api.py; web-ui/cypress/e2e/auth.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-AUTH-004": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_auth_api.py; web-ui/cypress/e2e/auth.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-ROLE-001": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_users_api.py; web-ui/cypress/e2e/users.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-ROLE-002": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_users_api.py; web-ui/cypress/e2e/roles.cy.js",
+      "tests": 3,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-ROLE-003": {
+      "tools": "pytest",
+      "files": "api/backend-api/test_authorization_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": "CR-01"
+    },
+    "TC-WEB-ROLE-004": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_authorization_api.py; web-ui/cypress/e2e/roles.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": "CR-01"
+    },
+    "TC-WEB-DASH-001": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_dashboard_api.py; web-ui/cypress/e2e/dashboard.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-DASH-002": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_dashboard_api.py; web-ui/cypress/e2e/dashboard.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-DASH-003": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_dashboard_api.py; web-ui/cypress/e2e/dashboard.cy.js",
+      "tests": 3,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-DASH-004": {
+      "tools": "Playwright",
+      "files": "e2e/tests/stock-sales-dashboard.spec.ts",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-PROD-001": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_products_api.py; web-ui/cypress/e2e/products.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-PROD-002": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_products_api.py; web-ui/cypress/e2e/products.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-PROD-003": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_products_api.py; web-ui/cypress/e2e/products.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-PROD-004": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_products_api.py; web-ui/cypress/e2e/products.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-PROD-005": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_products_api.py; web-ui/cypress/e2e/products.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-STOCK-001": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_stocks_api.py; web-ui/cypress/e2e/stock.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-STOCK-002": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_stocks_api.py; integration/backend-database/test_stock_ledger_db.py; web-ui/cypress/e2e/stock.cy.js",
+      "tests": 3,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-STOCK-003": {
+      "tools": "pytest",
+      "files": "unit/backend/test_stock_ledger_equation_data.py",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": "CR-05"
+    },
+    "TC-WEB-STOCK-004": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_stocks_api.py; web-ui/cypress/e2e/stock.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-STOCK-005": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_stocks_api.py; web-ui/cypress/e2e/stock.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-SALES-001": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_transactions_api.py; unit/backend/test_sales_recorder.py; web-ui/cypress/e2e/transactions.cy.js",
+      "tests": 3,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-SALES-002": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_transactions_api.py; integration/backend-database/test_transaction_stock_db.py; web-ui/cypress/e2e/transactions.cy.js",
+      "tests": 3,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-SALES-003": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_transactions_api.py; web-ui/cypress/e2e/transactions.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-WEB-SALES-004": {
+      "tools": "Cypress, pytest",
+      "files": "api/backend-api/test_transactions_api.py; web-ui/cypress/e2e/transactions.cy.js",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-AUTH-001": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_auth.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-AUTH-002": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_auth.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-AUTH-003": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_auth.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-AUTH-004": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_auth.py",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": "CR-04"
+    },
+    "TC-MOB-AUTH-005": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_auth.py",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": "CR-03"
+    },
+    "TC-MOB-AUTH-006": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_auth.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-DATA-001": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_data.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-DATA-002": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_data.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-DATA-003": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_data.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-DATA-004": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_data.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-DATA-005": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_data.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-DATA-006": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_data.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-FORECAST-001": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_forecast.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-FORECAST-002": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_forecast.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-MOB-FORECAST-003": {
+      "tools": "Appium",
+      "files": "appium/tests/test_mobile_forecast.py",
+      "tests": 3,
+      "status": "IMPLEMENTED (butuh Docker/ML)",
+      "clarification": "CR-02"
+    },
+    "TC-API-SYS-001": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_system_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-SYS-002": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_system_api.py",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-SYS-003": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_system_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-SYS-004": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_system_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-SYS-005": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_system_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-PRED-001": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_forecast_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-PRED-002": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_forecast_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-PRED-003": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_forecast_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-PRED-004": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_forecast_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-PRED-005": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_forecast_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-PRED-006": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_forecast_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-PRED-007": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_forecast_api.py",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-PRED-008": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_forecast_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-EVAL-001": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_evaluate_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-EVAL-002": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_evaluate_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-EVAL-003": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_evaluate_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-MET-001": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_metrics_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-API-MET-002": {
+      "tools": "pytest",
+      "files": "api/ml-api/test_ml_metrics_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-INT-DATA-001": {
+      "tools": "Appium, pytest",
+      "files": "appium/tests/test_mobile_integration.py; integration/mobile-backend/test_mobile_backend_consistency.py",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-INT-DATA-002": {
+      "tools": "Appium, pytest",
+      "files": "appium/tests/test_mobile_integration.py; integration/mobile-backend/test_mobile_backend_consistency.py",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-INT-DATA-003": {
+      "tools": "Appium, pytest",
+      "files": "appium/tests/test_mobile_integration.py; integration/mobile-backend/test_mobile_backend_consistency.py",
+      "tests": 2,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    },
+    "TC-INT-ML-001": {
+      "tools": "pytest",
+      "files": "integration/backend-ml/test_backend_ml_forecast.py",
+      "tests": 1,
+      "status": "IMPLEMENTED (butuh Docker/ML)",
+      "clarification": ""
+    },
+    "TC-INT-ML-002": {
+      "tools": "pytest",
+      "files": "integration/backend-ml/test_backend_ml_forecast.py",
+      "tests": 1,
+      "status": "IMPLEMENTED (butuh Docker/ML)",
+      "clarification": ""
+    },
+    "TC-DOCKER-001": {
+      "tools": "pytest",
+      "files": "integration/deployment/test_docker_compose.py",
+      "tests": 1,
+      "status": "IMPLEMENTED (butuh Docker/ML)",
+      "clarification": ""
+    },
+    "TC-DOCKER-002": {
+      "tools": "pytest",
+      "files": "integration/deployment/test_docker_compose.py",
+      "tests": 1,
+      "status": "IMPLEMENTED (butuh Docker/ML)",
+      "clarification": ""
+    },
+    "TC-DOCKER-003": {
+      "tools": "pytest",
+      "files": "integration/deployment/test_docker_compose.py",
+      "tests": 1,
+      "status": "IMPLEMENTED (butuh Docker/ML)",
+      "clarification": ""
+    },
+    "TC-DOCKER-004": {
+      "tools": "pytest",
+      "files": "integration/deployment/test_docker_compose.py",
+      "tests": 1,
+      "status": "IMPLEMENTED (butuh Docker/ML)",
+      "clarification": ""
+    },
+    "TC-SEC-001": {
+      "tools": "pytest",
+      "files": "api/backend-api/test_authorization_api.py",
+      "tests": 3,
+      "status": "IMPLEMENTED",
+      "clarification": "CR-01"
+    },
+    "TC-SEC-002": {
+      "tools": "pytest",
+      "files": "integration/deployment/test_docker_compose.py",
+      "tests": 1,
+      "status": "IMPLEMENTED (butuh Docker/ML)",
+      "clarification": ""
+    },
+    "TC-SEC-003": {
+      "tools": "pytest",
+      "files": "api/backend-api/test_auth_api.py",
+      "tests": 1,
+      "status": "IMPLEMENTED",
+      "clarification": ""
+    }
+  },
+  "tc_tagged_tests_by_category": {
+    "Unit": 3,
+    "API": 50,
+    "Web UI": 23,
+    "Integration": 12,
+    "Mobile UI": 22,
+    "E2E": 1
+  },
+  "supplementary_tests_by_category": {
+    "Unit": 44,
+    "API": 39,
+    "Integration": 10,
+    "Mobile UI": 1,
+    "Web UI": 5,
+    "E2E": 2
+  },
+  "supplementary_ids": {
+    "AUTO-API-ACL-001": [
+      "api/backend-api/test_authorization_api.py"
+    ],
+    "AUTO-API-AUTH-001": [
+      "api/backend-api/test_auth_api.py"
+    ],
+    "AUTO-API-AUTH-002": [
+      "api/backend-api/test_auth_api.py"
+    ],
+    "AUTO-API-AUTH-003": [
+      "api/backend-api/test_auth_api.py"
+    ],
+    "AUTO-API-AUTH-004": [
+      "api/backend-api/test_auth_api.py"
+    ],
+    "AUTO-API-AUTH-005": [
+      "api/backend-api/test_auth_api.py"
+    ],
+    "AUTO-API-AUTH-006": [
+      "api/backend-api/test_auth_api.py"
+    ],
+    "AUTO-API-AUTH-007": [
+      "api/backend-api/test_auth_api.py"
+    ],
+    "AUTO-API-AUTH-008": [
+      "api/backend-api/test_auth_api.py"
+    ],
+    "AUTO-API-DASH-001": [
+      "api/backend-api/test_dashboard_api.py"
+    ],
+    "AUTO-API-DASH-002": [
+      "api/backend-api/test_dashboard_api.py"
+    ],
+    "AUTO-API-DASH-003": [
+      "api/backend-api/test_dashboard_api.py"
+    ],
+    "AUTO-API-ML-001": [
+      "api/ml-api/test_ml_forecast_api.py"
+    ],
+    "AUTO-API-ML-002": [
+      "api/ml-api/test_ml_forecast_api.py"
+    ],
+    "AUTO-API-ML-003": [
+      "api/ml-api/test_ml_evaluate_api.py"
+    ],
+    "AUTO-API-ML-004": [
+      "api/ml-api/test_ml_evaluate_api.py"
+    ],
+    "AUTO-API-PRED-001": [
+      "api/backend-api/test_predictions_proxy_api.py"
+    ],
+    "AUTO-API-PRED-002": [
+      "api/backend-api/test_predictions_proxy_api.py"
+    ],
+    "AUTO-API-PRED-003": [
+      "api/backend-api/test_predictions_proxy_api.py"
+    ],
+    "AUTO-API-PRED-004": [
+      "api/backend-api/test_predictions_proxy_api.py"
+    ],
+    "AUTO-API-PRED-005": [
+      "api/backend-api/test_predictions_proxy_api.py"
+    ],
+    "AUTO-API-PROD-001": [
+      "api/backend-api/test_products_api.py"
+    ],
+    "AUTO-API-PROD-002": [
+      "api/backend-api/test_products_api.py"
+    ],
+    "AUTO-API-PROD-003": [
+      "api/backend-api/test_products_api.py"
+    ],
+    "AUTO-API-PROD-004": [
+      "api/backend-api/test_products_api.py"
+    ],
+    "AUTO-API-PROD-005": [
+      "api/backend-api/test_products_api.py"
+    ],
+    "AUTO-API-STOCK-001": [
+      "api/backend-api/test_stocks_api.py"
+    ],
+    "AUTO-API-STOCK-002": [
+      "api/backend-api/test_stocks_api.py"
+    ],
+    "AUTO-API-STOCK-003": [
+      "api/backend-api/test_stocks_api.py"
+    ],
+    "AUTO-API-STOCK-004": [
+      "api/backend-api/test_stocks_api.py"
+    ],
+    "AUTO-API-STOCK-005": [
+      "api/backend-api/test_stocks_api.py"
+    ],
+    "AUTO-API-TRX-001": [
+      "api/backend-api/test_transactions_api.py"
+    ],
+    "AUTO-API-TRX-002": [
+      "api/backend-api/test_transactions_api.py"
+    ],
+    "AUTO-API-TRX-003": [
+      "api/backend-api/test_transactions_api.py"
+    ],
+    "AUTO-API-TRX-004": [
+      "api/backend-api/test_transactions_api.py"
+    ],
+    "AUTO-API-USERS-001": [
+      "api/backend-api/test_users_api.py"
+    ],
+    "AUTO-API-USERS-002": [
+      "api/backend-api/test_users_api.py"
+    ],
+    "AUTO-API-USERS-003": [
+      "api/backend-api/test_users_api.py"
+    ],
+    "AUTO-API-USERS-004": [
+      "api/backend-api/test_users_api.py"
+    ],
+    "AUTO-E2E-001": [
+      "e2e/tests/admin-flow.spec.ts"
+    ],
+    "AUTO-E2E-002": [
+      "e2e/tests/roles.spec.ts"
+    ],
+    "AUTO-INT-DB-001": [
+      "integration/backend-database/test_stock_ledger_db.py"
+    ],
+    "AUTO-INT-DB-002": [
+      "integration/backend-database/test_stock_ledger_db.py"
+    ],
+    "AUTO-INT-DB-003": [
+      "integration/backend-database/test_stock_ledger_db.py"
+    ],
+    "AUTO-INT-DB-004": [
+      "integration/backend-database/test_transaction_stock_db.py"
+    ],
+    "AUTO-INT-DB-005": [
+      "integration/backend-database/test_transaction_stock_db.py"
+    ],
+    "AUTO-INT-DB-006": [
+      "integration/backend-database/test_transaction_stock_db.py"
+    ],
+    "AUTO-INT-ML-001": [
+      "integration/backend-ml/test_backend_ml_forecast.py"
+    ],
+    "AUTO-INT-WEB-001": [
+      "integration/web-backend/test_web_session_backend.py"
+    ],
+    "AUTO-INT-WEB-002": [
+      "integration/web-backend/test_web_session_backend.py"
+    ],
+    "AUTO-INT-WEB-003": [
+      "integration/web-backend/test_web_session_backend.py"
+    ],
+    "AUTO-MOB-AUTH-001": [
+      "appium/tests/test_mobile_auth.py"
+    ],
+    "AUTO-UNIT-AUTH-001": [
+      "unit/backend/test_auth_tokens.py"
+    ],
+    "AUTO-UNIT-AUTH-002": [
+      "unit/backend/test_auth_tokens.py"
+    ],
+    "AUTO-UNIT-AUTH-003": [
+      "unit/backend/test_auth_tokens.py"
+    ],
+    "AUTO-UNIT-AUTH-004": [
+      "unit/backend/test_auth_tokens.py"
+    ],
+    "AUTO-UNIT-DASH-000": [
+      "unit/backend/test_dashboard_stats.py"
+    ],
+    "AUTO-UNIT-DASH-001": [
+      "unit/backend/test_dashboard_stats.py"
+    ],
+    "AUTO-UNIT-DASH-002": [
+      "unit/backend/test_dashboard_stats.py"
+    ],
+    "AUTO-UNIT-DASH-003": [
+      "unit/backend/test_dashboard_stats.py"
+    ],
+    "AUTO-UNIT-DASH-004": [
+      "unit/backend/test_dashboard_stats.py"
+    ],
+    "AUTO-UNIT-DASH-005": [
+      "unit/backend/test_dashboard_stats.py"
+    ],
+    "AUTO-UNIT-DASH-006": [
+      "unit/backend/test_dashboard_stats.py"
+    ],
+    "AUTO-UNIT-DATA-001": [
+      "unit/backend/test_stock_ledger_equation_data.py"
+    ],
+    "AUTO-UNIT-MOB-001": [
+      "unit/mobile/flutter/test/api_exception_test.dart"
+    ],
+    "AUTO-UNIT-MOB-002": [
+      "unit/mobile/flutter/test/api_exception_test.dart"
+    ],
+    "AUTO-UNIT-MOB-003": [
+      "unit/mobile/flutter/test/api_exception_test.dart"
+    ],
+    "AUTO-UNIT-MOB-004": [
+      "unit/mobile/flutter/test/api_exception_test.dart"
+    ],
+    "AUTO-UNIT-MOB-005": [
+      "unit/mobile/flutter/test/api_exception_test.dart"
+    ],
+    "AUTO-UNIT-MOB-006": [
+      "unit/mobile/flutter/test/product_test.dart"
+    ],
+    "AUTO-UNIT-MOB-007": [
+      "unit/mobile/flutter/test/product_test.dart"
+    ],
+    "AUTO-UNIT-MOB-008": [
+      "unit/mobile/flutter/test/product_test.dart"
+    ],
+    "AUTO-UNIT-MOB-009": [
+      "unit/mobile/flutter/test/product_test.dart"
+    ],
+    "AUTO-UNIT-MOB-010": [
+      "unit/mobile/flutter/test/auth_controller_test.dart"
+    ],
+    "AUTO-UNIT-MOB-011": [
+      "unit/mobile/flutter/test/auth_controller_test.dart"
+    ],
+    "AUTO-UNIT-MOB-012": [
+      "unit/mobile/flutter/test/auth_controller_test.dart"
+    ],
+    "AUTO-UNIT-MOB-013": [
+      "unit/mobile/flutter/test/auth_controller_test.dart"
+    ],
+    "AUTO-UNIT-MOB-014": [
+      "unit/mobile/flutter/test/auth_controller_test.dart"
+    ],
+    "AUTO-UNIT-MOB-015": [
+      "unit/mobile/flutter/integration_test/auth_gate_test.dart"
+    ],
+    "AUTO-UNIT-NOTIF-001": [
+      "unit/backend/test_stock_ledger.py"
+    ],
+    "AUTO-UNIT-SALES-001": [
+      "unit/backend/test_sales_recorder.py"
+    ],
+    "AUTO-UNIT-SALES-002": [
+      "unit/backend/test_sales_recorder.py"
+    ],
+    "AUTO-UNIT-SALES-003": [
+      "unit/backend/test_sales_recorder.py"
+    ],
+    "AUTO-UNIT-SALES-004": [
+      "unit/backend/test_sales_recorder.py"
+    ],
+    "AUTO-UNIT-SALES-005": [
+      "unit/backend/test_sales_recorder.py"
+    ],
+    "AUTO-UNIT-SALES-006": [
+      "unit/backend/test_sales_recorder.py"
+    ],
+    "AUTO-UNIT-STOCK-000": [
+      "unit/backend/test_stock_ledger.py"
+    ],
+    "AUTO-UNIT-STOCK-001": [
+      "unit/backend/test_stock_ledger.py"
+    ],
+    "AUTO-UNIT-STOCK-002": [
+      "unit/backend/test_stock_ledger.py"
+    ],
+    "AUTO-UNIT-STOCK-003": [
+      "unit/backend/test_stock_ledger.py"
+    ],
+    "AUTO-UNIT-STOCK-004": [
+      "unit/backend/test_stock_ledger.py"
+    ],
+    "AUTO-UNIT-STOCK-005": [
+      "unit/backend/test_stock_ledger.py"
+    ],
+    "AUTO-UNIT-STOCK-006": [
+      "unit/backend/test_stock_ledger.py"
+    ],
+    "AUTO-UNIT-STOCK-007": [
+      "unit/backend/test_stock_ledger.py"
+    ],
+    "AUTO-UNIT-STOCK-008": [
+      "unit/backend/test_stock_ledger.py"
+    ],
+    "AUTO-UNIT-TOOL-001": [
+      "unit/tooling/test_reporting_selftest.py"
+    ],
+    "AUTO-WEB-AUTH-001": [
+      "web-ui/cypress/e2e/auth.cy.js"
+    ],
+    "AUTO-WEB-PROD-001": [
+      "web-ui/cypress/e2e/products.cy.js"
+    ],
+    "AUTO-WEB-ROLE-001": [
+      "web-ui/cypress/e2e/roles.cy.js"
+    ],
+    "AUTO-WEB-USERS-001": [
+      "web-ui/cypress/e2e/users.cy.js"
+    ],
+    "AUTO-WEB-USERS-002": [
+      "web-ui/cypress/e2e/users.cy.js"
+    ]
+  },
+  "unknown_tc_tags": []
+}

@@ -1,0 +1,8 @@
+[
+  {"id": "CR-01", "summary": "Staf boleh/tidak menulis stok, batas minimum, supplier", "source": "Docs/README.md + Test Plan R-01 vs api_v1.py, tests/test_api_v1.py, UI Mobile", "cases": "TC-WEB-ROLE-003; TC-WEB-ROLE-004; TC-SEC-001", "decision": "Apakah staf berhak Tambah Stok/ubah minimum/supplier? Jika ya, ubah dokumen dan expected result; jika tidak, perbaiki kode."},
+  {"id": "CR-02", "summary": "Forecast gagal: pesan error dan tombol Retry", "source": "TC-MOB-FORECAST-003 vs dashboard_page.dart", "cases": "TC-MOB-FORECAST-003", "decision": "Tambahkan UI error + Retry, atau ubah expected result menjadi pull-to-refresh."},
+  {"id": "CR-03", "summary": "401 harus mengembalikan ke login", "source": "TC-MOB-AUTH-005 vs api_client.dart (onAuthStateChanged tidak diisi)", "cases": "TC-MOB-AUTH-005", "decision": "Hubungkan callback ke AuthController (perbaikan kode) atau ubah expected result."},
+  {"id": "CR-04", "summary": "Pemulihan sesi butuh Ingat saya; profil setelah restore", "source": "TC-MOB-AUTH-004 vs auth_repository.dart", "cases": "TC-MOB-AUTH-004", "decision": "Tambahkan precondition Ingat saya; putuskan apakah data profil setelah restore wajib benar."},
+  {"id": "CR-05", "summary": "Persamaan ledger pada CSV vs database", "source": "TC-WEB-STOCK-003 vs stock_ledger.py", "cases": "TC-WEB-STOCK-003", "decision": "Setujui bahwa uji dilakukan pada Stock.csv dan invarian saldo = jumlah pergerakan."},
+  {"id": "CR-06", "summary": "UI web tidak punya kontrol hapus produk", "source": "TC-WEB-PROD-005 vs Pages/Products/Index.vue (hanya 'Tambah produk' dan 'Ubah'); API DELETE /products/{id} ada", "cases": "TC-WEB-PROD-005", "decision": "Tambahkan kontrol hapus di UI, atau ubah TC menjadi pengujian API saja."}
+]
