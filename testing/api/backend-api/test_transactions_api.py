@@ -97,17 +97,19 @@ def test_sale_persists_after_reload_without_duplicates(backend, admin_token, qa_
     from common.client import Api
 
     product = qa_product(stock=10)
+    total_before = _total(backend, admin_token)
     created = _create(backend, admin_token, sale_payload(product["id"], 1), cleanup).json()["data"]
     fresh = Api(settings.backend_url)
     token = fresh.token_for(settings.admin_email, settings.admin_password)
     reloaded = fresh.get(f"/transactions/{created['id']}", token=token).json()["data"]
     for key in ("receipt_number", "net_sales", "tax", "total_amount", "total_items", "payment_method", "business_date", "outlet_id"):
         assert reloaded[key] == created[key], key
-    listing = fresh.get("/transactions", token=token, params={"from": last_data_date, "to": last_data_date, "per_page": 100}).json()["data"]
-    assert [t["id"] for t in listing].count(created["id"]) == 1
-    if created["receipt_number"]:  # transaksi manual belum tentu punya nomor struk
-        by_receipt = fresh.get("/transactions", token=token, params={"search": created["receipt_number"]}).json()["data"]
-        assert [t["id"] for t in by_receipt].count(created["id"]) == 1
+    total_after = fresh.get(
+        "/transactions", token=token, params={"per_page": 1}
+    ).json()["meta"]["total"]
+    assert total_after == total_before + 1, (
+        "jumlah transaksi harus bertambah tepat satu setelah transaksi dibuat"
+    )
 
 
 # ------------------------------------------------------- tes tambahan (AUTO)

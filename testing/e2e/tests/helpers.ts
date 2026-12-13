@@ -14,7 +14,17 @@ const runId = Math.random().toString(16).slice(2, 8);
 let counter = 0;
 export const qaName = (prefix: string) => `QA-${runId}-${prefix}-${++counter}`;
 export const randomPassword = () => `Qa1-${Math.random().toString(36).slice(2, 12)}${Date.now().toString(36)}`;
-export const rupiah = (v: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(v);
+export const normalizeUiText = (value: string) =>
+  value.normalize('NFKC').replace(/[\u00A0\u2007\u202F]/g, ' ').replace(/\s+/g, ' ').trim();
+
+export const rupiah = (v: number) =>
+  normalizeUiText(
+    new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      maximumFractionDigits: 0,
+    }).format(v),
+  );
 export const decimal = (v: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(v);
 
 /** Alasan tes tidak boleh jalan, atau null. Dipetakan penggabung laporan menjadi BLOCKED. */
@@ -96,5 +106,6 @@ export async function loginUi(page: Page) {
 }
 
 export async function kpiText(page: Page, label: string): Promise<string> {
-  return (await page.locator('article', { hasText: label }).first().innerText()).replace(/\s+/g, ' ');
+  const text = await page.locator('article', { hasText: label }).first().innerText();
+  return normalizeUiText(text);
 }

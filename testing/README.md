@@ -46,13 +46,66 @@ Kredensial hanya dari environment; tidak ada password di source code. `E2E_STAFF
 
 ## 4. Stack QA terisolasi (wajib untuk tes yang menulis data)
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run.ps1 -Suite qa-up      # build + start (project myventory_qa, port 18080/18000/15432)
-curl http://localhost:18080/api/v1/health                                    # tunggu seeding selesai (± 1-2 menit)
+Salin `.env.example` menjadi `.env`, lalu sesuaikan kredensial admin QA. Default QA memakai port terpisah
+agar tidak bentrok dengan stack pengembangan:
+
+- Web/backend: `18080`
+- ML API QA: `18000` (hanya dipublikasikan oleh override QA)
+- ML API tanpa artefak: `18001`
+- PostgreSQL QA: `15432`
+- Database aplikasi sekaligus database integrasi QA: `myventory_qa`
+
+### Menjalankan dari CMD (direkomendasikan)
+
+Dari root proyek MyVentory:
+
+```cmd
+docker compose -p myventory_qa --env-file testing/.env -f docker-compose.yml -f testing/docker-compose.qa.yml --profile noartifact up -d --build
 ```
-Stack QA memakai volume dan database sendiri (`myventory_qa`), FCM dimatikan, akun admin diambil dari `E2E_ADMIN_*`, dan port ML API dibuka **hanya** di stack ini.
-Hapus total: `-Suite qa-down` (`down -v`). Tes yang mengubah data (`@pytest.mark.destructive`) berstatus **BLOCKED** kecuali
-`E2E_ALLOW_DESTRUCTIVE=1` **dan** host target ada di `E2E_ALLOWED_HOSTS` (bawaan: `localhost,127.0.0.1`). Jangan arahkan ke database asli.
+
+Perintah ini hanya membuat/menjalankan stack QA. Ia tidak menghapus volume. Tunggu sampai layanan sehat:
+
+```cmd
+docker compose -p myventory_qa --env-file testing/.env -f docker-compose.yml -f testing/docker-compose.qa.yml ps
+curl http://localhost:18080/api/v1/health
+curl http://localhost:18000/api/v1/health
+curl http://localhost:18001/api/v1/health
+```
+
+### Jika volume QA sudah pernah dibuat sebelum revisi ini
+
+Image PostgreSQL hanya menjalankan skrip init ketika volume masih kosong. Karena itu, jika database
+`myventory_qa` belum ada pada volume lama, buat satu kali tanpa menghapus volume:
+
+```cmd
+docker compose -p myventory_qa --env-file testing/.env -f docker-compose.yml -f testing/docker-compose.qa.yml exec -T db psql -U myventory -d postgres -c "CREATE DATABASE myventory_qa OWNER myventory;"
+```
+
+Jika PostgreSQL menjawab bahwa database sudah ada, tidak perlu membuatnya lagi. Setelah itu, recreate
+container web agar memakai `DB_DATABASE=myventory_qa` dari `.env`:
+
+```cmd
+docker compose -p myventory_qa --env-file testing/.env -f docker-compose.yml -f testing/docker-compose.qa.yml up -d --force-recreate web
+```
+
+`DB_TEST_URL` pada `.env` harus menunjuk ke database `myventory_qa` di port `15432`, dengan user/password
+yang sama seperti `DB_USERNAME` dan `DB_PASSWORD`. Database tersebut dibuat oleh skrip QA dan skemanya
+dibootstrap oleh aplikasi saat web pertama kali terhubung.
+
+### Menghentikan stack dengan aman
+
+Untuk menghentikan container tetapi mempertahankan data QA:
+
+```cmd
+docker compose -p myventory_qa --env-file testing/.env -f docker-compose.yml -f testing/docker-compose.qa.yml down --remove-orphans
+```
+
+**Jangan gunakan `down -v`, `qa-down`, `docker volume prune`, atau `docker system prune --volumes`**
+untuk perbaikan rutin. Perintah tersebut dapat menghapus data QA. Reset volume hanya jika memang
+ingin menghapus seluruh data uji dan sudah menyetujui konsekuensinya.
+
+Tes destruktif tetap dijaga oleh `E2E_ALLOW_DESTRUCTIVE=1` dan `E2E_ALLOWED_HOSTS=localhost,127.0.0.1`.
+Jangan arahkan suite ini ke database produksi.
 
 ## 5. Menjalankan
 

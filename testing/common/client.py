@@ -54,7 +54,15 @@ class Api:
 
     def token_for(self, email, password, client=None) -> str:
         response = self.login(email, password, client=client)
-        assert response.status_code == 200, f"login gagal untuk klien '{client}': HTTP {response.status_code}"
+        if response.status_code != 200:
+            try:
+                detail = response.json()
+            except ValueError:
+                detail = response.text[:300]
+            raise AssertionError(
+                f"login gagal untuk klien '{client}': HTTP {response.status_code}; "
+                f"detail={detail}"
+            )
         return response.json()["token"]
 
     def web_login(self, email, password) -> requests.Response:

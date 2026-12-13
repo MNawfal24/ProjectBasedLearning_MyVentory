@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import sys
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -16,6 +18,63 @@ from config.capabilities import APP_PACKAGE, build_options  # noqa: E402
 from pages.screens import DashboardScreen, LandingScreen, LoginScreen, ProductsScreen, ProfileScreen, ShellScreen  # noqa: E402
 
 EVIDENCE = TESTING_ROOT / "reports" / "evidence" / "appium"
+PROJECT_ROOT = APPIUM_DIR.parents[1]
+
+
+def _compose_file_path(value: str) -> Path:
+    path = Path(value)
+    return path.resolve() if path.is_absolute() else (PROJECT_ROOT / path).resolve()
+
+
+@pytest.fixture(scope="session")
+def compose_cmd():
+    """Docker Compose dengan working directory yang selalu menunjuk root proyek.
+
+    Override lokal ini sengaja berada di testing/appium agar perbaikan tidak
+    perlu mengubah testing/conftest.py atau berkas Mobile.
+    """
+    if not shutil.which("docker"):
+        blocked("Docker CLI tidak ditemukan di PATH komputer penguji.")
+
+    command = ["docker", "compose", "-p", settings.compose_project]
+    env_file = TESTING_ROOT / ".env"
+    if env_file.exists():
+        command += ["--env-file", str(env_file.resolve())]
+
+    for configured_file in settings.compose_files:
+        compose_file = _compose_file_path(configured_file)
+        if not compose_file.is_file():
+            blocked(
+                f"File Docker Compose tidak ditemukan: {compose_file}. "
+                f"Root proyek yang terdeteksi: {PROJECT_ROOT}"
+            )
+        command += ["-f", str(compose_file)]
+    return command
+
+
+@pytest.fixture(scope="session")
+def compose(compose_cmd):
+    """Jalankan Compose dari root proyek, abaikan COMPOSE_DIR relatif yang keliru."""
+    def run(*args, check=True, timeout=300, base_only=False):
+        command = compose_cmd
+        if base_only:
+            base_file = _compose_file_path(settings.compose_files[0])
+            command = ["docker", "compose", "-f", str(base_file)]
+        result = subprocess.run(
+            command + list(args),
+            cwd=str(PROJECT_ROOT),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        if check and result.returncode != 0:
+            detail = (result.stderr or result.stdout).strip()[:600]
+            raise AssertionError(
+                f"docker compose {' '.join(args)} gagal dari {PROJECT_ROOT}: {detail}"
+            )
+        return result
+
+    return run
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -80,9 +139,25 @@ def login_as(driver):
     def run(email, password, remember=False):
         LandingScreen(driver).wait_loaded()
         login = LandingScreen(driver).open_login()
-        login.sign_in(email, password, remember=remember)
+        login.sign_in(email, password, remember=True)  # Remember Me wajib aktif; argumen lama diabaikan.
         shell = ShellScreen(driver)
-        shell.wait_loaded()
+        try:
+            shell.wait_loaded()
+        except AssertionError as exc:
+            # Jangan mengubah kegagalan menjadi lulus; berikan layar aktual agar
+            # penyebab login gagal dapat dibedakan dari masalah locator Appium.
+            try:
+                visible = LoginScreen(driver).lines()
+                source = driver.page_source[:1800].replace("\n", " ")
+            except Exception as evidence_error:  # noqa: BLE001
+                visible = [f"Gagal membaca layar: {type(evidence_error).__name__}"]
+                source = "<page_source tidak tersedia>"
+            raise AssertionError(
+                "Login tidak mencapai AppShell. "
+                f"Teks layar saat ini={visible!r}. "
+                "Periksa pesan ini untuk membedakan kredensial/API/APK dari locator. "
+                f"Awal accessibility tree: {source}"
+            ) from exc
         return shell
 
     return run
@@ -104,3 +179,24 @@ def screens(driver):
 @pytest.fixture(scope="session", autouse=True)
 def _need_backend_for_appium(backend_up):
     """Appium berbicara ke backend nyata; bila backend mati, BLOCKED."""
+
+
+@pytest.fixture()
+def sale_payload(backend, admin_token, outlets):
+    """Factory payload transaksi lokal untuk skenario integrasi Appium."""
+    response = backend.get("/dashboard/summary", token=admin_token)
+    assert response.status_code == 200, f"GET /dashboard/summary gagal: HTTP {response.status_code}"
+    last_date = response.json()["stats"]["data_range"]["to"]
+    assert last_date, "Rentang data transaksi kosong; pastikan seed QA tersedia."
+
+    def make(product_id, quantity=1, outlet_id=None, **extra):
+        payload = {
+            "outlet_id": outlet_id or outlets[0]["id"],
+            "payment_method": "Cash",
+            "occurred_at": f"{last_date}T12:00:00",
+            "items": [{"product_id": product_id, "quantity": quantity}],
+        }
+        payload.update(extra)
+        return payload
+
+    return make

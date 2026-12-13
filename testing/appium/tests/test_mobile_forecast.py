@@ -25,8 +25,41 @@ def forecast_ready(ml_ready):
     """Model sales_forecast harus ready (dicek di ML API)."""
 
 
-def _wait_forecast(dashboard, timeout=60):
-    return dashboard.wait_until(lambda: dashboard.has_matching(FORECAST_SUBTITLE), timeout, "forecast tidak muncul pada grafik")
+def _wait_forecast(dashboard, timeout=60, forecast_dates=None, latest_actual_date=None):
+    try:
+        return dashboard.wait_until(
+            lambda: dashboard.has_matching(FORECAST_SUBTITLE), timeout,
+            "forecast tidak muncul pada grafik"
+        )
+    except AssertionError as exc:
+        pytest.fail(
+            f"{exc}; teks Dashboard aktual={dashboard.lines()!r}; "
+            f"tanggal forecast API={forecast_dates!r}; "
+            f"tanggal aktual terakhir={latest_actual_date!r}. "
+            "Source Flutter membuang titik prediksi yang tanggalnya <= tanggal aktual terakhir; "
+            "gunakan informasi tanggal ini untuk membedakan masalah data/API dari rendering UI."
+        )
+
+
+def _forecast_date_diagnostics(summary_stats, forecast_data):
+    daily = summary_stats.get("daily") or []
+    actual_dates = [str(row.get("date", "")) for row in daily if row.get("date")]
+    forecast_dates = [str(row.get("date", "")) for row in (forecast_data.get("predictions") or []) if row.get("date")]
+    return forecast_dates, (max(actual_dates) if actual_dates else None)
+
+
+def _assert_forecast_dates_are_future(forecast_dates, latest_actual_date):
+    """Tolak hasil forecast yang seluruh tanggalnya sudah tercakup data aktual."""
+    if not forecast_dates:
+        pytest.fail("API forecast tidak mengembalikan tanggal prediksi.")
+    if latest_actual_date and max(forecast_dates) <= latest_actual_date:
+        pytest.fail(
+            "API forecast mengembalikan horizon kedaluwarsa: "
+            f"tanggal terakhir prediksi={max(forecast_dates)}, "
+            f"tanggal aktual terakhir={latest_actual_date}. "
+            "Dashboard Flutter memang membuang prediksi yang tanggalnya <= tanggal aktual terakhir; "
+            "perbarui data/model forecast atau tanggal mulai horizon di backend/ML."
+        )
 
 
 @pytest.mark.tc("TC-MOB-FORECAST-001")
@@ -35,12 +68,18 @@ def test_chart_shows_actual_and_forecast_without_mixing_summary(driver, backend,
     login_as(staff["email"], staff["password"])
     dashboard = DashboardScreen(driver)
     dashboard.wait_loaded()
-    _wait_forecast(dashboard)
-    dashboard.scroll_until("Aktual")
-    assert dashboard.legend_visible("Aktual") and dashboard.legend_visible("Prediksi")
-    api_forecast = backend.get("/predictions/sales-forecast", token=staff["token"]).json()["data"]
-    assert len(api_forecast["predictions"]) == 7
+    # Validasi response backend terlebih dahulu supaya kegagalan UI tidak
+    # tertukar dengan kegagalan model/proxy/API.
+    response = backend.get("/predictions/sales-forecast", token=staff["token"])
+    assert response.status_code == 200, f"endpoint forecast staff HTTP {response.status_code}: {response.text[:500]}"
+    api_forecast = response.json()["data"]
+    assert len(api_forecast["predictions"]) == 7, api_forecast
     summary = backend.get("/dashboard/summary", token=staff["token"]).json()["stats"]
+    forecast_dates, latest_actual_date = _forecast_date_diagnostics(summary, api_forecast)
+    _assert_forecast_dates_are_future(forecast_dates, latest_actual_date)
+    _wait_forecast(dashboard, forecast_dates=forecast_dates, latest_actual_date=latest_actual_date)
+    dashboard.scroll_until("Aktual")
+    assert dashboard.legend_visible("Aktual") and dashboard.legend_visible("Prediksi"), dashboard.lines()
     dashboard.swipe("down", 0.9)
     ui = dashboard.kpis()
     assert abs(ui["revenue"] - round(summary["kpis"]["revenue"]["value"])) <= 1, "KPI pendapatan tidak sama dengan ringkasan"
@@ -64,10 +103,22 @@ def test_forecast_follows_selected_outlet(driver, backend, staff, outlets, forec
         expected = round(api["kpis"]["revenue"]["value"])
         dashboard.wait_until(lambda: abs((dashboard.kpis()["revenue"] or -10) - expected) <= 1, 40,
                              f"pendapatan {outlet['code']} di UI tidak sama dengan API ({expected})")
-        _wait_forecast(dashboard)
-        seen[outlet["code"]] = expected
-        forecast = backend.get("/predictions/sales-forecast", token=staff["token"], params={"outlet_id": outlet["id"]}).json()["data"]
+        forecast_response = backend.get("/predictions/sales-forecast", token=staff["token"],
+                                        params={"outlet_id": outlet["id"]})
+        assert forecast_response.status_code == 200, (
+            f"forecast outlet {outlet['code']} HTTP {forecast_response.status_code}: "
+            f"{forecast_response.text[:500]}"
+        )
+        forecast = forecast_response.json()["data"]
         assert forecast["outlet"] == outlet["code"]
+        assert len(forecast["predictions"]) == 7, forecast
+        summary = backend.get("/dashboard/summary", token=staff["token"],
+                              params={"outlet_id": outlet["id"]}).json()["stats"]
+        forecast_dates, latest_actual_date = _forecast_date_diagnostics(summary, forecast)
+        _assert_forecast_dates_are_future(forecast_dates, latest_actual_date)
+        _wait_forecast(dashboard, forecast_dates=forecast_dates,
+                       latest_actual_date=latest_actual_date)
+        seen[outlet["code"]] = expected
     assert len(set(seen.values())) == 2, "pendapatan dua outlet seharusnya berbeda"
 
 
@@ -129,5 +180,16 @@ def test_forecast_loads_after_service_recovers(driver, backend, admin_token, sta
         compose("start", "api")
     if not wait_for(lambda: backend.get("/predictions/sales-forecast", token=admin_token, params={"horizon_days": 1}).status_code == 200, 150):
         blocked("ML API belum pulih setelah dinyalakan; periksa 'docker compose logs api'.")
+    forecast_response = backend.get("/predictions/sales-forecast", token=staff["token"])
+    assert forecast_response.status_code == 200, (
+        f"Backend proxy forecast tetap gagal setelah ML pulih: "
+        f"HTTP {forecast_response.status_code}: {forecast_response.text[:500]}"
+    )
+    forecast_data = forecast_response.json()["data"]
+    assert len(forecast_data["predictions"]) == 7
+    summary = backend.get("/dashboard/summary", token=staff["token"]).json()["stats"]
+    forecast_dates, latest_actual_date = _forecast_date_diagnostics(summary, forecast_data)
+    _assert_forecast_dates_are_future(forecast_dates, latest_actual_date)
     dashboard.pull_to_refresh()
-    _wait_forecast(dashboard, timeout=60)
+    _wait_forecast(dashboard, timeout=75, forecast_dates=forecast_dates,
+                   latest_actual_date=latest_actual_date)

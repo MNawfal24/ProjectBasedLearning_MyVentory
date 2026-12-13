@@ -41,7 +41,7 @@ def daily_actuals():
     """Penjualan harian per outlet dari ML/data/Transactions.csv (data aktual untuk evaluasi)."""
     import pandas as pd
 
-    path = Path(os.getenv("TRANSACTIONS_CSV") or TESTING_ROOT.parent / "ML" / "data" / "Transactions.csv")
+    path = Path(os.getenv("TRANSACTIONS_CSV", TESTING_ROOT.parent / "ML" / "data" / "Transactions.csv"))
     if not path.exists():
         blocked(f"Dataset {path} tidak ditemukan.")
     df = pd.read_csv(path)

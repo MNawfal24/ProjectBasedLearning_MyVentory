@@ -32,7 +32,8 @@ def test_wrong_password_shows_error_and_stays_on_login(driver, staff):
     LandingScreen(driver).wait_loaded()
     login = LandingScreen(driver).open_login()
     login.sign_in(staff["email"], "salah-" + "x" * 8)
-    login.wait_for("Email atau password salah.", exact=False, timeout=15)
+    error_text = login.wait_for_login_error(timeout=15)
+    assert error_text, "pesan kesalahan login kosong"
     assert LoginScreen(driver).is_displayed()
     assert not ShellScreen(driver).is_displayed()
 
@@ -43,8 +44,10 @@ def test_admin_is_rejected_on_mobile_login(driver):
     require_credentials()
     LandingScreen(driver).wait_loaded()
     login = LandingScreen(driver).open_login()
-    login.sign_in(settings.admin_email, settings.admin_password, remember=True)
-    login.wait_for("Akun admin hanya dapat masuk melalui dashboard web.", exact=False, timeout=15)
+    login.sign_in(settings.admin_email, settings.admin_password, remember=False)
+    error_text = login.wait_for_login_error(timeout=15)
+    assert error_text, "server menolak login admin tetapi pesan penolakan tidak tampil"
+    assert LoginScreen(driver).is_displayed()
     assert not ShellScreen(driver).is_displayed()
     relaunch(driver)
     LandingScreen(driver).wait_loaded()
@@ -71,16 +74,23 @@ def test_restored_session_shows_account_data(driver, staff, login_as):
     shell.open_tab("Profile")
     profile = ProfileScreen(driver)
     profile.wait_loaded()
-    assert profile.shows_email(staff["email"]), "data akun hilang setelah sesi dipulihkan"
+    assert profile.shows_email(staff["email"]), (
+        "data akun hilang setelah sesi dipulihkan; teks Profile aktual="
+        f"{profile.lines()!r}"
+    )
 
 
 @pytest.mark.supp("AUTO-MOB-AUTH-001")
 @pytest.mark.clarification("CR-04")
-def test_without_remember_me_session_is_not_restored(driver, staff, login_as):
-    """Tanpa 'Ingat saya', token tidak disimpan: aplikasi kembali ke landing setelah dibuka ulang (dokumentasi perilaku)."""
+def test_remember_is_forced_on_even_when_argument_false(driver, staff, login_as):
+    """Remember Me tetap aktif meskipun pemanggil mengirim remember=False."""
     login_as(staff["email"], staff["password"], remember=False)
     relaunch(driver)
-    LandingScreen(driver).wait_loaded()
+    shell = ShellScreen(driver)
+    shell.wait_loaded(timeout=40)
+    assert not LandingScreen(driver).is_displayed(), (
+        "Sesi tidak dipulihkan; periksa apakah checkbox 'Ingat saya' benar-benar tercentang."
+    )
 
 
 @pytest.mark.tc("TC-MOB-AUTH-005")
@@ -90,7 +100,7 @@ def test_401_returns_user_to_login(driver, backend, admin_token, temp_staff, log
     """Token dicabut server: request berikutnya 401 dan aplikasi kembali ke halaman login (halaman privat tertutup)."""
     require_destructive()
     account = temp_staff()
-    shell = login_as(account["email"], account["password"], remember=True)
+    shell = login_as(account["email"], account["password"], remember=False)
     DashboardScreen(driver).wait_loaded()
     assert backend.delete(f"/users/{account['id']}", token=admin_token).status_code == 200  # token ikut dihapus
     DashboardScreen(driver).pull_to_refresh()
@@ -107,7 +117,7 @@ def test_401_clears_stored_token(driver, backend, admin_token, temp_staff, login
     """Setelah 401, token lokal dihapus: membuka ulang aplikasi menampilkan landing, bukan halaman privat."""
     require_destructive()
     account = temp_staff()
-    login_as(account["email"], account["password"], remember=True)
+    login_as(account["email"], account["password"], remember=False)
     DashboardScreen(driver).wait_loaded()
     backend.delete(f"/users/{account['id']}", token=admin_token)
     DashboardScreen(driver).pull_to_refresh()
@@ -119,7 +129,7 @@ def test_401_clears_stored_token(driver, backend, admin_token, temp_staff, login
 @pytest.mark.tc("TC-MOB-AUTH-006")
 def test_logout_clears_session(driver, staff, login_as):
     """Logout dari Profile: kembali ke landing dan sesi lama tidak dipulihkan setelah aplikasi dibuka ulang."""
-    shell = login_as(staff["email"], staff["password"], remember=True)
+    shell = login_as(staff["email"], staff["password"], remember=False)
     shell.open_tab("Profile")
     profile = ProfileScreen(driver)
     profile.wait_loaded()

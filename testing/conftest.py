@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -92,15 +93,49 @@ def outlets(backend, admin_token):
 
 @pytest.fixture(scope="session")
 def staff(request, backend, admin_token):
-    """Akun staf: dari environment bila diisi, atau dibuat sementara lewat admin."""
+    """Akun staf QA: pakai kredensial yang valid, atau buat akun sementara bila belum ada."""
     if settings.has_staff:
-        token = backend.token_for(settings.staff_email, settings.staff_password, client="mobile")
-        me = backend.get("/auth/me", token=token).json()["data"]
-        return {"id": me["id"], "email": me["email"], "password": settings.staff_password, "token": token}
+        response = backend.login(settings.staff_email, settings.staff_password, client="mobile")
+        if response.status_code == 200:
+            token = response.json()["token"]
+            me_response = backend.get("/auth/me", token=token)
+            assert me_response.status_code == 200, (
+                f"/auth/me gagal untuk akun staf QA: HTTP {me_response.status_code}"
+            )
+            me = me_response.json()["data"]
+            return {
+                "id": me["id"],
+                "email": me["email"],
+                "password": settings.staff_password,
+                "token": token,
+            }
+
+        # Pada database QA baru, akun staf dari .env mungkin belum pernah dibuat.
+        # Hanya kegagalan kredensial yang boleh memicu pembuatan akun sementara.
+        try:
+            errors = response.json().get("errors", {})
+        except ValueError:
+            errors = {}
+        invalid_credentials = "Email atau password salah." in errors.get("email", [])
+        if not (response.status_code == 422 and invalid_credentials):
+            try:
+                detail = response.json()
+            except ValueError:
+                detail = response.text[:300]
+            raise AssertionError(
+                f"akun staf QA tidak dapat digunakan: HTTP {response.status_code}; detail={detail}"
+            )
+
     require_destructive()
     email, password = qa_email("staf"), random_password()
-    created = backend.post("/users", token=admin_token, json={"name": qa_name("staf"), "email": email, "password": password})
-    assert created.status_code == 201, f"gagal membuat staf uji: HTTP {created.status_code}"
+    created = backend.post(
+        "/users",
+        token=admin_token,
+        json={"name": qa_name("staf"), "email": email, "password": password},
+    )
+    assert created.status_code == 201, (
+        f"gagal membuat staf uji: HTTP {created.status_code} {created.text[:300]}"
+    )
     user = created.json()["data"]
     request.addfinalizer(lambda: backend.delete(f"/users/{user['id']}", token=admin_token))
     token = backend.token_for(email, password, client="mobile")
@@ -156,31 +191,6 @@ def auth_header(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-@pytest.fixture(scope="session")
-def last_data_date(backend, admin_token):
-    """Tanggal transaksi terakhir pada data seed. Transaksi uji memakai tanggal ini agar
-    jendela dashboard (yang berakhir pada transaksi terakhir) tidak bergeser."""
-    stats = backend.get("/dashboard/summary", token=admin_token).json()["stats"]
-    last = stats["data_range"]["to"]
-    assert last, "Belum ada data transaksi (seed belum berjalan)."
-    return last
-
-
-@pytest.fixture()
-def sale_payload(outlets, last_data_date):
-    def make(product_id, quantity=1, outlet_id=None, **extra):
-        payload = {
-            "outlet_id": outlet_id or outlets[0]["id"],
-            "payment_method": "Cash",
-            "occurred_at": f"{last_data_date}T12:00:00",
-            "items": [{"product_id": product_id, "quantity": quantity}],
-        }
-        payload.update(extra)
-        return payload
-
-    return make
-
-
 # ------------------------------------------------------------ Docker Compose (stack QA)
 @pytest.fixture(scope="session")
 def compose_cmd():
@@ -200,9 +210,20 @@ def compose_cmd():
 def compose(compose_cmd):
     def run(*args, check=True, timeout=300, base_only=False):
         cmd = compose_cmd
-        if base_only:  # hanya docker-compose.yml dasar (tanpa override QA)
-            cmd = ["docker", "compose", "-f", settings.compose_files[0]]
-        result = subprocess.run(cmd + list(args), cwd=settings.compose_dir, capture_output=True, text=True, timeout=timeout)
+        run_env = None
+        if base_only:  # konfigurasi dasar deterministik, tanpa override QA atau .env proyek
+            base_env_file = TESTING_ROOT / "docker-compose.base.env"
+            cmd = [
+                "docker", "compose", "--env-file", str(base_env_file),
+                "-f", settings.compose_files[0],
+            ]
+            run_env = os.environ.copy()
+            for key in ("WEB_PORT", "DB_PORT_FORWARD", "DB_DATABASE", "DB_USERNAME", "DB_PASSWORD"):
+                run_env.pop(key, None)
+        result = subprocess.run(
+            cmd + list(args), cwd=settings.compose_dir, capture_output=True,
+            text=True, timeout=timeout, env=run_env,
+        )
         if check and result.returncode != 0:
             raise AssertionError(f"docker compose {' '.join(args)} gagal: {result.stderr.strip()[:400]}")
         return result

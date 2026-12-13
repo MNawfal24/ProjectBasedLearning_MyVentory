@@ -13,6 +13,7 @@ test('[AUTO-E2E-001] login -> produk -> stok masuk -> penjualan -> stok & dashbo
 
     // 1) login
     await loginUi(page);
+    expect((await page.request.get('/api/v1/auth/me')).status(), 'sesi browser aktif setelah login').toBe(200);
 
     // 2) tambah produk lewat UI
     await page.goto('/products');
@@ -72,6 +73,7 @@ test('[AUTO-E2E-001] login -> produk -> stok masuk -> penjualan -> stok & dashbo
     // 8) logout, lalu halaman privat tertutup
     await page.getByRole('button', { name: 'Keluar' }).click();
     await expect(page).toHaveURL(/\/login/);
+    expect((await page.request.get('/api/v1/auth/me')).status(), 'sesi browser berakhir setelah logout').toBe(401);
     for (const path of ['/dashboard', '/products', '/stock', '/transactions', '/users']) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/login/);

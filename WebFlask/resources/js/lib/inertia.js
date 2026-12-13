@@ -193,44 +193,79 @@ export async function refreshSession() {
 
 export async function loadPage(url, { push = true, replace = false } = {}) {
     if (loading) return;
+
+    const { path, search } = parse(url);
+
+    // Pemeriksaan akses dilakukan sebelum loading diaktifkan.
+    // Dengan demikian, navigate() dapat memanggil loadPage()
+    // kembali tanpa terhenti oleh flag loading.
+    if (PROTECTED.has(path) && !auth.user) {
+        return navigate('/login', { replace: true });
+    }
+
+    if (path === '/login' && auth.user) {
+        return navigate('/dashboard', { replace: true });
+    }
+
+    if (path === '/notifications' && auth.user?.role !== 'admin') {
+        return navigate('/dashboard', { replace: true });
+    }
+
     loading = true;
+
     try {
-        const { path, search } = parse(url);
-        if (PROTECTED.has(path) && !auth.user) {
-            return navigate('/login', { replace: true });
-        }
-        if (path === '/login' && auth.user) {
-            return navigate('/dashboard', { replace: true });
-        }
-        if (path === '/notifications' && auth.user?.role !== 'admin') {
-            return navigate('/dashboard', { replace: true });
+        const nextComponent = componentFor(path);
+
+        if (page.component !== nextComponent) {
+            page.component = null;
         }
 
-        const nextComponent = componentFor(path);
-        if (page.component !== nextComponent) page.component = null;
         const loader = endpointFor(path);
         let payload = {};
+
         if (loader) {
             payload = await loader(search);
         }
 
-        setProps({ ...payload, authUser: auth.user, csrf_token: auth.csrf });
+        setProps({
+            ...payload,
+            authUser: auth.user,
+            csrf_token: auth.csrf,
+        });
+
         page.url = path + search;
         page.component = nextComponent;
 
         if (push) {
             const method = replace ? 'replaceState' : 'pushState';
-            window.history[method]({ url: page.url }, '', page.url);
+
+            window.history[method](
+                { url: page.url },
+                '',
+                page.url
+            );
         }
+
         window.scrollTo({ top: 0 });
     } catch (error) {
         if (error.status === 401) {
             auth.user = null;
+            auth.csrf = '';
+
             page.props.authUser = null;
+            page.props.csrf_token = '';
+
+            // Lepaskan loading sebelum melakukan navigasi ulang.
+            loading = false;
+
             return navigate('/login', { replace: true });
         }
+
         console.error(error);
-        if (page.component === null) page.component = componentFor(parse(url).path);
+
+        if (page.component === null) {
+            page.component = componentFor(parse(url).path);
+        }
     } finally {
         loading = false;
     }

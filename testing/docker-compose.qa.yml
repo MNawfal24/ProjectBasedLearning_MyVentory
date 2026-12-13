@@ -4,6 +4,10 @@
 # Port web/db diatur lewat testing/.env (WEB_PORT, DB_PORT_FORWARD). Port ML API hanya dibuka
 # di stack QA ini; compose dasar tetap tidak memublikasikan ML API (TC-DOCKER-002, TC-SEC-002).
 services:
+  db:
+    volumes:
+      - ./testing/init-qa-database.sql:/docker-entrypoint-initdb.d/20-qa-database.sql:ro
+
   api:
     ports:
       - "${QA_API_PORT:-18000}:8000"

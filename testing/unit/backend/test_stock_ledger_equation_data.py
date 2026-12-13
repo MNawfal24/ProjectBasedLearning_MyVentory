@@ -20,7 +20,7 @@ pytestmark = pytest.mark.clarification("CR-05")
 def stock_df():
     import pandas as pd
 
-    path = Path(os.getenv("STOCK_CSV") or TESTING_ROOT.parent / "ML" / "data" / "Stock.csv")
+    path = Path(os.getenv("STOCK_CSV", TESTING_ROOT.parent / "ML" / "data" / "Stock.csv"))
     if not path.exists():
         blocked(f"Dataset {path} tidak ditemukan.")
     return pd.read_csv(path)

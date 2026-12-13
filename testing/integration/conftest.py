@@ -39,3 +39,40 @@ def query(_db_connection):
             return cur.fetchall() if cur.description else []
 
     return run
+
+
+@pytest.fixture(scope="session")
+def integration_last_data_date(backend, admin_token):
+    """Tanggal transaksi terakhir pada data seed."""
+    stats = backend.get(
+        "/dashboard/summary",
+        token=admin_token
+    ).json()["stats"]
+
+    last = stats["data_range"]["to"]
+    assert last, "Belum ada data transaksi (seed belum berjalan)."
+
+    return last
+
+
+@pytest.fixture()
+def sale_payload(outlets, integration_last_data_date):
+    """Factory payload transaksi untuk integration testing."""
+
+    def make(product_id, quantity=1, outlet_id=None, **extra):
+        payload = {
+            "outlet_id": outlet_id or outlets[0]["id"],
+            "payment_method": "Cash",
+            "occurred_at": f"{integration_last_data_date}T12:00:00",
+            "items": [
+                {
+                    "product_id": product_id,
+                    "quantity": quantity
+                }
+            ],
+        }
+
+        payload.update(extra)
+        return payload
+
+    return make

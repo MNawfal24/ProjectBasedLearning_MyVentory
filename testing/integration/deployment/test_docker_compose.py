@@ -6,7 +6,6 @@ TC-DOCKER-* dan TC-SEC-002 memerlukan Docker CLI di komputer penguji dan stack Q
 from __future__ import annotations
 
 import json
-import socket
 
 import pytest
 
@@ -49,9 +48,9 @@ def test_port_exposure_matches_design(compose, base_config):
     db_ports = {(int(p["published"]), p["target"]) for p in services["db"]["ports"]}
     assert (8080, 8000) in web_ports and (5432, 5432) in db_ports
     assert not services["api"].get("ports"), "service api tidak boleh punya port publik pada compose dasar"
-    with socket.socket() as probe:
-        probe.settimeout(1.5)
-        assert probe.connect_ex(("127.0.0.1", 8000)) != 0, "port 8000 pada host terbuka; ML API seharusnya internal"
+    # Jangan memeriksa socket host di sini: stack QA memang sengaja memublikasikan
+    # ML API pada QA_API_PORT agar suite API dapat mengaksesnya. Kontrak compose dasar
+    # sudah diverifikasi langsung dari hasil `docker compose config` di atas.
 
 
 @pytest.mark.tc("TC-SEC-002")

@@ -7,10 +7,12 @@
     "install:browsers": "playwright install chromium",
     "test": "playwright test",
     "test:headed": "playwright test --headed",
+    "test:auth-flow": "playwright test tests/admin-flow.spec.ts tests/roles.spec.ts",
+    "test:dashboard": "playwright test tests/stock-sales-dashboard.spec.ts",
     "report": "playwright show-report playwright-report"
   },
   "devDependencies": {
-    "@playwright/test": "^1.49.0",
+    "@playwright/test": "1.65.2",
     "dotenv": "^16.4.5"
   }
 }

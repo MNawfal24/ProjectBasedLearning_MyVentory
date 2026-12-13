@@ -99,7 +99,7 @@ def test_web_login_without_csrf_is_rejected(backend):
         ({"email": "admin@", "password": "x"}, "email", "The email field must be a valid email address."),
         ({"email": "", "password": "x"}, "email", "The email field must be a valid email address."),
         ({"email": "a@b.co", "password": ""}, "password", "The password field is required."),
-        ({"email": "a" * 250 + "@b.co", "password": "x"}, "email", "The email field must not be greater than 255 characters."),
+        ({"email": "a" * 251 + "@b.co", "password": "x"}, "email", "The email field must not be greater than 255 characters."),
     ],
 )
 def test_login_input_validation(backend, payload, field, message):

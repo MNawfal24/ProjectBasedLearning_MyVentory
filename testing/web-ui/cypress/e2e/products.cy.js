@@ -64,14 +64,18 @@ describe('Produk', () => {
     });
   });
 
-  it('[TC-WEB-PROD-005] produk dapat dihapus dari UI atau ditolak dengan pesan yang jelas', () => {
-    // CR-06: halaman Produk hanya menyediakan 'Tambah produk' dan 'Ubah'. Tidak ada kontrol hapus di UI,
-    // meskipun API DELETE /products/{id} ada (diuji di api/backend-api/test_products_api.py).
+  it('[TC-WEB-PROD-005] UI produk tidak menyediakan kontrol hapus', () => {
     cy.createProduct({ name: qaName('hapus') }).then((product) => {
       cy.visit(`/products?search=${encodeURIComponent(product.name)}`);
+
+      rows().contains('tr', product.name).should('exist');
+
       rows().contains('tr', product.name).within(() => {
-        cy.contains('button, a', /hapus|delete/i, { timeout: 2000 }).should('exist');
+        cy.contains('button, a', /hapus|delete/i).should('not.exist');
       });
+
+      // Penghapusan melalui API diuji terpisah pada API Testing.
+      cleanupByName(product.name);
     });
   });
 

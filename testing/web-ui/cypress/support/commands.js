@@ -5,7 +5,8 @@ let cachedOutlets = null;
 let counter = 0;
 export const RUN_ID = Math.random().toString(16).slice(2, 8);
 
-export const api = () => String(Cypress.env('backendUrl') || '').replace(/\/$/, '');
+export const api = () =>
+  String(Cypress.expose('backendUrl') || '').replace(/\/$/, '');
 export const qaName = (prefix = 'item') => `QA-${RUN_ID}-${prefix}-${++counter}`;
 export const qaEmail = (prefix = 'staf') => `qa-${RUN_ID}-${prefix}-${++counter}@myventory.test`;
 export const randomPassword = () => `Qa1-${Math.random().toString(36).slice(2, 12)}${Date.now().toString(36)}`;
@@ -20,31 +21,51 @@ export function takeCleanups() {
   return cleanups.splice(0).reverse();
 }
 
-// ------------------------------------------------------------------ BLOCKED guard
-export function blockedReason({ destructive = false, staff = false } = {}) {
-  if (!Cypress.env('adminEmail') || !Cypress.env('adminPassword')) {
-    return 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD belum diisi di testing/.env.e2e.';
-  }
-  if (staff && (!Cypress.env('staffEmail') || !Cypress.env('staffPassword'))) {
-    return 'E2E_STAFF_EMAIL / E2E_STAFF_PASSWORD belum diisi di testing/.env.e2e.';
-  }
-  if (destructive) {
-    if (String(Cypress.env('allowDestructive')) !== '1') return 'E2E_ALLOW_DESTRUCTIVE belum bernilai 1.';
-    const host = new URL(api()).hostname;
-    const allowed = String(Cypress.env('allowedHosts')).split(',').map((h) => h.trim());
-    if (!allowed.includes(host)) return `Host '${host}' tidak ada di E2E_ALLOWED_HOSTS (${allowed.join(', ')}).`;
-  }
-  return null;
+
+export function guard(ctx, opts = {}) {
+  return cy.env(
+    opts.staff
+      ? ['adminEmail', 'adminPassword', 'staffEmail', 'staffPassword']
+      : ['adminEmail', 'adminPassword']
+  ).then((credentials) => {
+    let reason = null;
+
+    if (!credentials.adminEmail || !credentials.adminPassword) {
+      reason = 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD belum diisi di testing/.env.e2e.';
+    } else if (
+      opts.staff &&
+      (!credentials.staffEmail || !credentials.staffPassword)
+    ) {
+      reason = 'E2E_STAFF_EMAIL / E2E_STAFF_PASSWORD belum diisi di testing/.env.e2e.';
+    } else if (opts.destructive) {
+      if (String(Cypress.expose('allowDestructive')) !== '1') {
+        reason = 'E2E_ALLOW_DESTRUCTIVE belum bernilai 1.';
+      } else {
+        const host = new URL(api()).hostname;
+        const allowed = String(Cypress.expose('allowedHosts'))
+          .split(',')
+          .map((h) => h.trim());
+
+        if (!allowed.includes(host)) {
+          reason = `Host '${host}' tidak ada di E2E_ALLOWED_HOSTS (${allowed.join(', ')}).`;
+        }
+      }
+    }
+
+    if (!reason) return;
+
+    const title = ctx.currentTest ? ctx.currentTest.title : '';
+    const tags = (title.match(/\[((?:TC|AUTO)-[A-Z0-9-]+)\]/g) || [])
+      .map((t) => t.slice(1, -1));
+
+    return cy.task(
+      'logBlocked',
+      { tags, reason: `BLOCKED: ${reason}` },
+      { log: false }
+    ).then(() => ctx.skip());
+  });
 }
 
-// Pakai di beforeEach(function () { guard(this, { destructive: true }); })
-export function guard(ctx, opts = {}) {
-  const reason = blockedReason(opts);
-  if (!reason) return;
-  const title = ctx.currentTest ? ctx.currentTest.title : '';
-  const tags = (title.match(/\[((?:TC|AUTO)-[A-Z0-9-]+)\]/g) || []).map((t) => t.slice(1, -1));
-  cy.task('logBlocked', { tags, reason: `BLOCKED: ${reason}` }, { log: false }).then(() => ctx.skip());
-}
 
 // ------------------------------------------------------------------ API helpers
 Cypress.Commands.add('apiToken', (email, password, client) =>
@@ -58,12 +79,19 @@ Cypress.Commands.add('apiToken', (email, password, client) =>
 );
 
 Cypress.Commands.add('adminToken', () => {
-  if (cachedAdminToken) return cy.wrap(cachedAdminToken, { log: false });
-  return cy.apiToken(Cypress.env('adminEmail'), Cypress.env('adminPassword')).then((res) => {
-    expect(res.status, 'login admin API').to.eq(200);
-    cachedAdminToken = res.body.token;
-    return cachedAdminToken;
-  });
+  if (cachedAdminToken) {
+    return cy.wrap(cachedAdminToken, { log: false });
+  }
+
+  return cy.env(['adminEmail', 'adminPassword']).then(
+    ({ adminEmail, adminPassword }) => {
+      return cy.apiToken(adminEmail, adminPassword).then((res) => {
+        expect(res.status, 'login admin API').to.eq(200);
+        cachedAdminToken = res.body.token;
+        return cachedAdminToken;
+      });
+    }
+  );
 });
 
 Cypress.Commands.add('apiWith', (token, method, path, body, qs) =>
@@ -97,18 +125,32 @@ Cypress.Commands.add('lastDataDate', () =>
 
 // Produk uji berawalan QA-<run>; di-soft-delete otomatis setelah tes.
 Cypress.Commands.add('createProduct', (overrides = {}) =>
-  cy.outlets().then((outlets) =>
-    cy
-      .apiAdmin('POST', '/products', {
-        name: qaName('produk'), unit: 'pcs', sell_price: 10000, buy_price: 7000, category: 'QA',
-        outlet_id: outlets[0].id, stock: 20, min_stock: 5, ...overrides,
-      })
-      .then((res) => {
-        expect(res.status, 'buat produk uji').to.eq(201);
-        addCleanup({ method: 'DELETE', path: `/products/${res.body.data.id}` });
-        return res.body.data;
-      }),
-  ),
+  cy.outlets().then((outlets) => {
+    // testName hanya digunakan untuk menentukan nama produk,
+    // tidak ikut dikirim sebagai properti tambahan ke API.
+    const { testName, ...productOverrides } = overrides;
+
+    return cy.apiAdmin('POST', '/products', {
+      name: testName || qaName('produk'),
+      unit: 'pcs',
+      sell_price: 10000,
+      buy_price: 7000,
+      category: 'QA',
+      outlet_id: outlets[0].id,
+      stock: 20,
+      min_stock: 5,
+      ...productOverrides,
+    }).then((res) => {
+      expect(res.status, 'buat produk uji').to.eq(201);
+
+      addCleanup({
+        method: 'DELETE',
+        path: `/products/${res.body.data.id}`,
+      });
+
+      return res.body.data;
+    });
+  }),
 );
 
 Cypress.Commands.add('createStaff', () => {
@@ -123,8 +165,14 @@ Cypress.Commands.add('createStaff', () => {
 // ------------------------------------------------------------------ UI helpers
 Cypress.Commands.add('loginViaUi', (email, password) => {
   cy.visit('/login');
-  cy.get('#email').type(email, { log: false, parseSpecialCharSequences: false });
-  cy.get('#password').type(password, { log: false, parseSpecialCharSequences: false });
+  cy.get('#email').type(email, {
+    log: false,
+    parseSpecialCharSequences: false,
+  });
+  cy.get('#password').type(password, {
+    log: false,
+    parseSpecialCharSequences: false,
+  });
   cy.contains('button', 'Masuk').click();
 });
 
@@ -132,13 +180,21 @@ Cypress.Commands.add('loginAsAdmin', () => {
   cy.session(
     'admin',
     () => {
-      cy.loginViaUi(Cypress.env('adminEmail'), Cypress.env('adminPassword'));
+      cy.env(['adminEmail', 'adminPassword']).then(
+        ({ adminEmail, adminPassword }) => {
+          cy.loginViaUi(adminEmail, adminPassword);
+        }
+      );
       cy.location('pathname').should('eq', '/dashboard');
     },
     {
       validate() {
-        cy.request({ url: '/api/v1/auth/me', failOnStatusCode: false, log: false }).its('status').should('eq', 200);
+        cy.request({
+          url: '/api/v1/auth/me',
+          failOnStatusCode: false,
+          log: false,
+        }).its('status').should('eq', 200);
       },
-    },
+    }
   );
 });
