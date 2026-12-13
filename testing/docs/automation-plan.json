@@ -1,0 +1,641 @@
+{
+  "TC-WEB-AUTH-001": {
+    "primary": "Web UI",
+    "secondary": "API; E2E",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/auth.cy.js; api/backend-api/test_auth_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-AUTH-002": {
+    "primary": "Web UI",
+    "secondary": "API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/auth.cy.js; api/backend-api/test_auth_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-AUTH-003": {
+    "primary": "Web UI",
+    "secondary": "API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/auth.cy.js; api/backend-api/test_auth_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-AUTH-004": {
+    "primary": "Web UI",
+    "secondary": "API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/auth.cy.js; api/backend-api/test_auth_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-ROLE-001": {
+    "primary": "Web UI",
+    "secondary": "API; Integration",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/users.cy.js; api/backend-api/test_users_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-ROLE-002": {
+    "primary": "API",
+    "secondary": "Web UI",
+    "tool": "pytest",
+    "planned_files": "api/backend-api/test_users_api.py; web-ui/cypress/e2e/roles.cy.js",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": "Route /register dan endpoint registrasi publik."
+  },
+  "TC-WEB-ROLE-003": {
+    "primary": "API",
+    "secondary": "Integration",
+    "tool": "pytest",
+    "planned_files": "api/backend-api/test_authorization_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "CR-01",
+    "note": "Ditulis sesuai dokumen (server menolak tulis oleh staf). Diperkirakan FAIL pada stok/min stok/supplier."
+  },
+  "TC-WEB-ROLE-004": {
+    "primary": "Web UI",
+    "secondary": "API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/roles.cy.js; api/backend-api/test_authorization_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "CR-01",
+    "note": ""
+  },
+  "TC-WEB-DASH-001": {
+    "primary": "Web UI",
+    "secondary": "API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/dashboard.cy.js; api/backend-api/test_dashboard_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-DASH-002": {
+    "primary": "Web UI",
+    "secondary": "API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/dashboard.cy.js; api/backend-api/test_dashboard_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-DASH-003": {
+    "primary": "Web UI",
+    "secondary": "API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/dashboard.cy.js; api/backend-api/test_dashboard_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-DASH-004": {
+    "primary": "E2E",
+    "secondary": "Web UI; Integration",
+    "tool": "Playwright",
+    "planned_files": "e2e/tests/stock-sales-dashboard.spec.ts",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-PROD-001": {
+    "primary": "Web UI",
+    "secondary": "API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/products.cy.js; api/backend-api/test_products_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-PROD-002": {
+    "primary": "Web UI",
+    "secondary": "API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/products.cy.js; api/backend-api/test_products_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-PROD-003": {
+    "primary": "Web UI",
+    "secondary": "API; Integration",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/products.cy.js; api/backend-api/test_products_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-PROD-004": {
+    "primary": "Web UI",
+    "secondary": "API; Integration",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/products.cy.js; api/backend-api/test_products_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-PROD-005": {
+    "primary": "Web UI",
+    "secondary": "API; Integration",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/products.cy.js; api/backend-api/test_products_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-STOCK-001": {
+    "primary": "Web UI",
+    "secondary": "API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/stock.cy.js; api/backend-api/test_stocks_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-STOCK-002": {
+    "primary": "Web UI",
+    "secondary": "API; Integration",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/stock.cy.js; integration/backend-database/test_stock_ledger_db.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-STOCK-003": {
+    "primary": "Unit",
+    "secondary": "Integration",
+    "tool": "pytest",
+    "planned_files": "unit/backend/test_stock_ledger_equation_data.py",
+    "planned_status": "PLANNED",
+    "clarification": "CR-05",
+    "note": "Diuji pada Stock.csv dan invarian saldo = jumlah pergerakan di database."
+  },
+  "TC-WEB-STOCK-004": {
+    "primary": "Web UI",
+    "secondary": "Unit; API",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/stock.cy.js; unit/backend/test_stock_status.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-STOCK-005": {
+    "primary": "API",
+    "secondary": "Web UI; Unit",
+    "tool": "pytest",
+    "planned_files": "api/backend-api/test_stocks_api.py; web-ui/cypress/e2e/stock.cy.js",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-SALES-001": {
+    "primary": "Web UI",
+    "secondary": "API; Integration",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/transactions.cy.js; api/backend-api/test_transactions_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-SALES-002": {
+    "primary": "Integration",
+    "secondary": "Web UI; API",
+    "tool": "pytest",
+    "planned_files": "integration/backend-database/test_transaction_stock_db.py; web-ui/cypress/e2e/transactions.cy.js",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-SALES-003": {
+    "primary": "Web UI",
+    "secondary": "API; Unit",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/transactions.cy.js; api/backend-api/test_transactions_api.py; unit/backend/test_sales_recorder.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-WEB-SALES-004": {
+    "primary": "Web UI",
+    "secondary": "Integration",
+    "tool": "Cypress",
+    "planned_files": "web-ui/cypress/e2e/transactions.cy.js",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-AUTH-001": {
+    "primary": "Mobile UI",
+    "secondary": "API; Unit",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_auth.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-AUTH-002": {
+    "primary": "Mobile UI",
+    "secondary": "API; Unit",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_auth.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-AUTH-003": {
+    "primary": "Mobile UI",
+    "secondary": "API; Unit",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_auth.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-AUTH-004": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_auth.py",
+    "planned_status": "PLANNED",
+    "clarification": "CR-04",
+    "note": "Syarat tambahan: centang Ingat saya."
+  },
+  "TC-MOB-AUTH-005": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_auth.py",
+    "planned_status": "PLANNED",
+    "clarification": "CR-03",
+    "note": "Diperkirakan FAIL (onAuthStateChanged tidak terhubung)."
+  },
+  "TC-MOB-AUTH-006": {
+    "primary": "Mobile UI",
+    "secondary": "API; Unit",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_auth.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-DATA-001": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_data.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-DATA-002": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_data.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-DATA-003": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_data.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-DATA-004": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_data.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-DATA-005": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_data.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-DATA-006": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_data.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-FORECAST-001": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_forecast.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-FORECAST-002": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_forecast.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-MOB-FORECAST-003": {
+    "primary": "Mobile UI",
+    "secondary": "Integration",
+    "tool": "Appium",
+    "planned_files": "appium/tests/test_mobile_forecast.py",
+    "planned_status": "PLANNED-PARTIAL",
+    "clarification": "CR-02",
+    "note": "Butuh kendali Docker untuk mematikan ML API. Diperkirakan FAIL (tidak ada pesan error/Retry)."
+  },
+  "TC-API-SYS-001": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_system_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-SYS-002": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_system_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-SYS-003": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_system_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-SYS-004": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_system_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-SYS-005": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_system_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-PRED-001": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_forecast_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-PRED-002": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_forecast_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-PRED-003": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_forecast_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-PRED-004": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_forecast_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-PRED-005": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_forecast_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-PRED-006": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_forecast_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-PRED-007": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_forecast_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-PRED-008": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_forecast_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-EVAL-001": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_evaluate_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-EVAL-002": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_evaluate_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-EVAL-003": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_evaluate_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-MET-001": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_metrics_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-API-MET-002": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/ml-api/test_ml_metrics_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-INT-DATA-001": {
+    "primary": "Integration",
+    "secondary": "Mobile UI; E2E",
+    "tool": "pytest + Appium",
+    "planned_files": "integration/mobile-backend/test_mobile_backend_consistency.py; appium/tests/test_mobile_integration.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-INT-DATA-002": {
+    "primary": "Integration",
+    "secondary": "Mobile UI",
+    "tool": "pytest + Appium",
+    "planned_files": "integration/mobile-backend/test_mobile_backend_consistency.py; appium/tests/test_mobile_integration.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-INT-DATA-003": {
+    "primary": "Integration",
+    "secondary": "Mobile UI",
+    "tool": "pytest + Appium",
+    "planned_files": "integration/mobile-backend/test_mobile_backend_consistency.py; appium/tests/test_mobile_integration.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  },
+  "TC-INT-ML-001": {
+    "primary": "Integration",
+    "secondary": "API",
+    "tool": "pytest",
+    "planned_files": "integration/backend-ml/test_backend_ml_forecast.py",
+    "planned_status": "PLANNED-PARTIAL",
+    "clarification": "",
+    "note": "Bukti telemetri ML memakai docker compose exec (port ML tidak dipublikasikan)."
+  },
+  "TC-INT-ML-002": {
+    "primary": "Integration",
+    "secondary": "E2E",
+    "tool": "pytest",
+    "planned_files": "integration/backend-ml/test_backend_ml_forecast.py",
+    "planned_status": "PLANNED-PARTIAL",
+    "clarification": "",
+    "note": "Butuh Docker CLI untuk menghentikan service api."
+  },
+  "TC-DOCKER-001": {
+    "primary": "Integration",
+    "secondary": "",
+    "tool": "pytest + Docker CLI",
+    "planned_files": "integration/deployment/test_docker_compose.py",
+    "planned_status": "PLANNED-PARTIAL",
+    "clarification": "",
+    "note": "Butuh Docker CLI; 003/004 me-restart stack uji terisolasi."
+  },
+  "TC-DOCKER-003": {
+    "primary": "Integration",
+    "secondary": "",
+    "tool": "pytest + Docker CLI",
+    "planned_files": "integration/deployment/test_docker_compose.py",
+    "planned_status": "PLANNED-PARTIAL",
+    "clarification": "",
+    "note": "Butuh Docker CLI; 003/004 me-restart stack uji terisolasi."
+  },
+  "TC-DOCKER-004": {
+    "primary": "Integration",
+    "secondary": "",
+    "tool": "pytest + Docker CLI",
+    "planned_files": "integration/deployment/test_docker_compose.py",
+    "planned_status": "PLANNED-PARTIAL",
+    "clarification": "",
+    "note": "Butuh Docker CLI; 003/004 me-restart stack uji terisolasi."
+  },
+  "TC-DOCKER-002": {
+    "primary": "Integration",
+    "secondary": "",
+    "tool": "pytest + Docker CLI",
+    "planned_files": "integration/deployment/test_docker_compose.py",
+    "planned_status": "PLANNED-PARTIAL",
+    "clarification": "",
+    "note": "Cek konfigurasi compose + akses runtime dari host."
+  },
+  "TC-SEC-001": {
+    "primary": "API",
+    "secondary": "Integration",
+    "tool": "pytest",
+    "planned_files": "api/backend-api/test_authorization_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "CR-01",
+    "note": "Lihat TC-WEB-ROLE-003."
+  },
+  "TC-SEC-002": {
+    "primary": "Integration",
+    "secondary": "",
+    "tool": "pytest + Docker CLI",
+    "planned_files": "integration/deployment/test_docker_compose.py",
+    "planned_status": "PLANNED-PARTIAL",
+    "clarification": "",
+    "note": "Cek konfigurasi tanpa Docker; cek runtime butuh Docker."
+  },
+  "TC-SEC-003": {
+    "primary": "API",
+    "secondary": "",
+    "tool": "pytest",
+    "planned_files": "api/backend-api/test_auth_api.py",
+    "planned_status": "PLANNED",
+    "clarification": "",
+    "note": ""
+  }
+}

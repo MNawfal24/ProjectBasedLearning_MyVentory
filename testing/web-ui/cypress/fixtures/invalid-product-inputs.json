@@ -1,0 +1,5 @@
+{
+  "emptyName": { "name": "", "price": "1000", "message": "The name field is required." },
+  "negativePrice": { "price": "-1", "native": true },
+  "tooLargePrice": { "price": "10000001", "message": "The sell price must be between 0 and 10000000." }
+}

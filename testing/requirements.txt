@@ -1,0 +1,8 @@
+# Suite pytest (API, integrasi, pelaporan). Python 3.12.
+pytest>=8.2,<9
+pytest-timeout>=2.3
+requests>=2.32
+python-dotenv>=1.0
+openpyxl>=3.1
+pandas>=2.2          # tes ledger Stock.csv dan data aktual evaluasi ML
+psycopg2-binary>=2.9 # tes backend-database
