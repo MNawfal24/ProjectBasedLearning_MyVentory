@@ -1,6 +1,6 @@
 import csv
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
@@ -22,6 +22,10 @@ def _resolve(path: str) -> Path:
     return current_app.config["_RESOLVE"](path)
 
 
+def _shift_to_today(last_day: str, today: date | None = None) -> timedelta:
+    return (today or date.today()) - date.fromisoformat(last_day)
+
+
 class TransactionImportSeeder:
     CHUNK = 500
     HEADER = [
@@ -29,7 +33,7 @@ class TransactionImportSeeder:
         "ReceiptNumber", "Items", "TotalItem", "PaymentMethod", "UseLoyaltyCard",
     ]
 
-    def run(self) -> str | None:
+    def run(self, today: date | None = None) -> str | None:
         path = _resolve(current_app.config["SEED_CSV"])
         if not path.is_file():
             raise RuntimeError(f"Dataset tidak ditemukan: {path}")
@@ -37,12 +41,15 @@ class TransactionImportSeeder:
             return "Transaksi sudah ada, import dilewati."
 
         summary = self._scan(path)
+        shift = _shift_to_today(summary["last_day"], today)
         products = self._create_products(summary["products"])
         outlets = self._create_outlets(summary["outlets"])
-        self._import_receipts(path, products, outlets)
+        self._import_receipts(path, products, outlets, shift)
+        first_day = date.fromisoformat(summary["first_day"]) + shift
+        last_day = date.fromisoformat(summary["last_day"]) + shift
         return (
             f"Import selesai: {db.session.query(func.count(Transaction.id)).scalar()} transaksi, "
-            f"{len(products)} produk, {len(outlets)} outlet, rentang {summary['first_day']} sampai {summary['last_day']}."
+            f"{len(products)} produk, {len(outlets)} outlet, rentang {first_day} sampai {last_day}."
         )
 
     def _open(self, path: Path, expected: list[str] | None = None):
@@ -134,7 +141,7 @@ class TransactionImportSeeder:
         db.session.flush()
         return outlets
 
-    def _import_receipts(self, path: Path, products: dict[str, Product], outlets: dict[str, Outlet]) -> None:
+    def _import_receipts(self, path: Path, products: dict[str, Product], outlets: dict[str, Outlet], shift: timedelta) -> None:
         handle, reader = self._open(path)
         batch = []
         try:
@@ -143,27 +150,33 @@ class TransactionImportSeeder:
                     continue
                 batch.append(row)
                 if len(batch) == self.CHUNK:
-                    self._insert_batch(batch, products, outlets)
+                    self._insert_batch(batch, products, outlets, shift)
                     batch = []
             if batch:
-                self._insert_batch(batch, products, outlets)
+                self._insert_batch(batch, products, outlets, shift)
         finally:
             handle.close()
 
-    def _insert_batch(self, rows: list[list[str]], products: dict[str, Product], outlets: dict[str, Outlet]) -> None:
+    def _insert_batch(
+        self,
+        rows: list[list[str]],
+        products: dict[str, Product],
+        outlets: dict[str, Outlet],
+        shift: timedelta,
+    ) -> None:
         now = utcnow()
         transactions = []
         lines_by_receipt = {}
         for row in rows:
             outlet_code, day, time, net_sales, tax, total, receipt, items, total_item, payment, loyalty = row[:11]
             names = self._names(items)
-            occurred_at = datetime.fromisoformat(f"{day}T{time}")
+            occurred_at = datetime.fromisoformat(f"{day}T{time}") + shift
             transactions.append(
                 {
                     "outlet_id": outlets[outlet_code].id,
                     "receipt_number": receipt,
                     "occurred_at": occurred_at,
-                    "business_date": date.fromisoformat(day),
+                    "business_date": date.fromisoformat(day) + shift,
                     "hour": int(time[:2]),
                     "payment_method": payment,
                     "uses_loyalty_card": bool(int(loyalty or 0)),
@@ -213,7 +226,7 @@ class StockImportSeeder:
     CHUNK = 1000
     HEADER = ["Date", "Outlet", "ItemID", "OpeningStock", "StockIn", "StockOut", "ClosingStock", "MinimumStock"]
 
-    def run(self) -> str | None:
+    def run(self, today: date | None = None) -> str | None:
         path = _resolve(current_app.config["STOCK_CSV"])
         if not path.is_file():
             return f"Stock.csv tidak ditemukan di {path}, stok tidak diimpor."
@@ -222,6 +235,8 @@ class StockImportSeeder:
 
         master = self._master()
         lines = self._lines(path)
+        last_day = max(row[0].strip() for rows in lines.values() for row in rows) if lines else None
+        shift = _shift_to_today(last_day, today) if last_day else timedelta()
         outlets = {outlet.code: outlet for outlet in db.session.query(Outlet).all()}
         products = {product.name: product for product in db.session.query(Product).all()}
         movements = 0
@@ -240,7 +255,7 @@ class StockImportSeeder:
             if product is None:
                 raise RuntimeError(f"Produk '{name}' ({item_id}) tidak ada. Jalankan import transaksi lebih dulu.")
 
-            points = self._points(key, numbers)
+            points = self._points(key, numbers, shift)
             rows += len(points)
             movements += self._write_series(outlet.id, product.id, key, points, now)
 
@@ -292,12 +307,13 @@ class StockImportSeeder:
             handle.close()
         return lines
 
-    def _points(self, key: str, rows: list[list[str]]) -> list[tuple]:
+    def _points(self, key: str, rows: list[list[str]], shift: timedelta) -> list[tuple]:
         points = []
         for row in rows:
-            day = row[0].strip()
-            if not re.match(r"^\d{4}-\d{2}-\d{2}$", day):
-                raise RuntimeError(f"Tanggal '{day}' pada {key} bukan format YYYY-MM-DD.")
+            raw_day = row[0].strip()
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", raw_day):
+                raise RuntimeError(f"Tanggal '{raw_day}' pada {key} bukan format YYYY-MM-DD.")
+            day = (date.fromisoformat(raw_day) + shift).isoformat()
             points.append(
                 (
                     day,
@@ -413,10 +429,11 @@ def seed_admin() -> None:
 
 def seed_all() -> list[str]:
     messages = []
-    tx_message = TransactionImportSeeder().run()
+    today = date.today()
+    tx_message = TransactionImportSeeder().run(today=today)
     if tx_message:
         messages.append(tx_message)
-    stock_message = StockImportSeeder().run()
+    stock_message = StockImportSeeder().run(today=today)
     if stock_message:
         messages.append(stock_message)
     seed_admin()
