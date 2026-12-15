@@ -90,7 +90,7 @@ function submit(event) {
                 </form>
 
                 <p class="mt-8 text-2xs leading-relaxed text-muted">
-                    Akun demo dari seeder: admin@myventory.com / admin123
+                    Gunakan akun admin untuk masuk ke dashboard.
                 </p>
             </div>
         </main>

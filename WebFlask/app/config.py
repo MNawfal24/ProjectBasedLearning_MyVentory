@@ -47,7 +47,7 @@ class Config:
 
     MYVENTORY_ADMIN_NAME = os.getenv("MYVENTORY_ADMIN_NAME", "Admin MyVentory")
     MYVENTORY_ADMIN_EMAIL = os.getenv("MYVENTORY_ADMIN_EMAIL", "admin@myventory.com")
-    MYVENTORY_ADMIN_PASSWORD = os.getenv("MYVENTORY_ADMIN_PASSWORD", "admin123")
+    MYVENTORY_ADMIN_PASSWORD = os.getenv("MYVENTORY_ADMIN_PASSWORD", "123ventory")
 
     SEED_CSV = os.getenv("MYVENTORY_SEED_CSV", "../ML/data/Transactions.csv")
     STOCK_CSV = os.getenv("MYVENTORY_STOCK_CSV", "../ML/data/Stock.csv")
