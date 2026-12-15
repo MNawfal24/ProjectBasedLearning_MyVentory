@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:myventory/core/settings/app_settings.dart';
 import 'package:myventory/widgets/app_theme.dart';

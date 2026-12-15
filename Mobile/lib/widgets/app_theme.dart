@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Token visual mengikuti design system StokKu/MyVentory untuk tampilan mobile.
@@ -56,7 +56,7 @@ class AppTheme {
     );
 
     return base.copyWith(
-      textTheme: GoogleFonts.mulishTextTheme(base.textTheme).copyWith(
+      textTheme: base.textTheme.copyWith(
         headlineLarge: _base(base.textTheme.headlineLarge ?? const TextStyle(),
             weight: FontWeight.w800, color: textPrimary),
         headlineMedium: _base(
@@ -131,7 +131,7 @@ class AppTheme {
     );
 
     return base.copyWith(
-      textTheme: GoogleFonts.mulishTextTheme(base.textTheme).copyWith(
+      textTheme: base.textTheme.copyWith(
         headlineLarge: _base(base.textTheme.headlineLarge ?? const TextStyle(),
             weight: FontWeight.w800, color: darkTextPrimary),
         headlineMedium: _base(
