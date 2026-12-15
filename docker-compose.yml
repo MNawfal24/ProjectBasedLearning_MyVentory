@@ -53,6 +53,21 @@ services:
       - "8000"
     restart: unless-stopped
 
+  # Optional public tunnel (dashboard + /api/v1):
+  #   docker compose --profile tunnel up -d ngrok
+  ngrok:
+    image: ngrok/ngrok:latest
+    profiles: ["tunnel"]
+    depends_on:
+      - web
+    command: ["http", "--url=${NGROK_DOMAIN:-}", "web:8000"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+      NGROK_DOMAIN: ${NGROK_DOMAIN:-}
+    ports:
+      - "${NGROK_INSPECTOR_PORT:-4040}:4040"
+    restart: unless-stopped
+
   # Optional test runner against a throwaway database:
   #   docker compose --profile test run --rm test
   test:

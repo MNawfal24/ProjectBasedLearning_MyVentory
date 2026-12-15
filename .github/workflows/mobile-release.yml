@@ -1,0 +1,66 @@
+name: Mobile Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Prepare signing and Firebase config
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "Missing secret ANDROID_KEYSTORE_B64"; exit 1; }
+          test -n "$GOOGLE_SERVICES_JSON_B64" || { echo "Missing secret GOOGLE_SERVICES_JSON_B64"; exit 1; }
+          echo "$KEYSTORE_B64" | base64 -d > Mobile/android/app/upload-keystore.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > Mobile/android/key.properties
+          echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > Mobile/android/app/google-services.json
+
+      - name: Build APK
+        working-directory: Mobile
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          test -n "$API_BASE_URL" || { echo "Set repository variable API_BASE_URL (https://<ngrok-domain>/api/v1)"; exit 1; }
+          flutter pub get
+          flutter build apk --release \
+            --build-number="${GITHUB_RUN_NUMBER}" \
+            --dart-define=API_BASE_URL="$API_BASE_URL"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: myventory-apk-${{ github.run_number }}
+          path: Mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Attach APK to tag release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Mobile/build/app/outputs/flutter-apk/app-release.apk
